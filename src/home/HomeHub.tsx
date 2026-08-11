@@ -24,7 +24,7 @@ export function HomeHub() {
             </p>
           </div>
           <div className="flex flex-col items-end gap-3">
-            <StickyNote rotate={-2}>pick a track — no exam nerves here</StickyNote>
+            <StickyNote rotate={-2}>practice stations or take a random test</StickyNote>
             <XpPill xp={xp} />
             <span className="font-[family-name:var(--font-chalk)] text-sm text-[var(--chalk-pink)]">
               streak: {streak} ◆
@@ -68,7 +68,7 @@ export function HomeHub() {
               virtual lab
             </h2>
             <p className="mt-3 font-[family-name:var(--font-ui)] text-sm leading-relaxed text-[var(--chalk-dim)]">
-              apparatus, titration, QA, gas tests — filtered by N / O / A level.
+              apparatus, titration, QA, gas tests, and planning — filtered by N / O / A level.
             </p>
             <p className="mt-6 font-[family-name:var(--font-chalk)] text-[var(--chalk-teal)]">
               open lab →

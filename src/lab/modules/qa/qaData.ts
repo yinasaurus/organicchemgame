@@ -137,7 +137,7 @@ export const CATION_PROFILES: CationProfile[] = [
 ]
 
 export const QA_NOTES = [
-  'SEAB-style: record ppt colour AND whether soluble in excess.',
+  'Record ppt colour AND whether it is soluble in excess.',
   'Example: “white ppt, soluble in excess NaOH” (Al³⁺ / Zn²⁺).',
   'Cu²⁺: blue ppt; excess NH₃ → deep blue solution.',
   'Al³⁺ dissolves in excess NaOH but not excess NH₃; Zn²⁺ dissolves in both.',

@@ -9,7 +9,7 @@ export function ResultsScreen() {
   const backToLabMenu = useLabStore((s) => s.backToLabMenu)
   const openLabModule = useLabStore((s) => s.openLabModule)
   const { xp, streak } = useProgress()
-  const { feedback, recommendation } = useTutor(result)
+  const { feedback, recommendation, loadingFeedback } = useTutor(result)
 
   if (!result) {
     return (
@@ -44,19 +44,19 @@ export function ResultsScreen() {
           </div>
           <StickyNote rotate={-3}>
             {feedback?.sticky ??
-              (result.correct ? 'you nailed the observations!' : 'peek at the expected result ↓')}
+              (result.correct ? 'you nailed the observations!' : 'compare with the expected answer ↓')}
           </StickyNote>
         </div>
 
-        {feedback && (
+        {(feedback || loadingFeedback) && (
           <div className="chalk-dashed mt-5 p-4">
             <p className="font-[family-name:var(--font-chalk)] text-sm text-[var(--chalk-amber)]">
-              coach note
+              coach note{loadingFeedback ? '…' : ''}
             </p>
             <p className="mt-1 font-[family-name:var(--font-ui)] text-sm text-[var(--chalk-white)]">
-              {feedback.coachNote}
+              {feedback?.coachNote ?? 'Looking over your attempt…'}
             </p>
-            {feedback.drill && (
+            {feedback?.drill && (
               <p className="mt-2 font-[family-name:var(--font-chalk)] text-sm text-[var(--chalk-teal)]">
                 next: {feedback.drill}
               </p>
@@ -76,7 +76,7 @@ export function ResultsScreen() {
             {result.studentSummary}
           </p>
           <p className="mt-4 font-[family-name:var(--font-chalk)] text-xs text-[var(--chalk-teal)]">
-            expected (SEAB-style)
+            expected answer
           </p>
           <p className="mt-1 font-[family-name:var(--font-ui)] text-sm text-[var(--chalk-white)]">
             {result.expectedSummary}
@@ -115,8 +115,18 @@ export function ResultsScreen() {
         </p>
 
         <div className="mt-6 flex flex-wrap gap-3">
-          <button type="button" onClick={() => openLabModule(result.moduleId)} className="chalk-btn-check">
-            try again
+          <button
+            type="button"
+            onClick={() => {
+              if (result.moduleTitle === 'Random test') {
+                useLabStore.getState().startChallenge()
+              } else {
+                openLabModule(result.moduleId)
+              }
+            }}
+            className="chalk-btn-check"
+          >
+            {result.moduleTitle === 'Random test' ? 'new random test' : 'try again'}
           </button>
           {recommendation && recommendation.moduleId !== result.moduleId && (
             <button
@@ -124,7 +134,7 @@ export function ResultsScreen() {
               onClick={() => openLabModule(recommendation.moduleId)}
               className="chalk-btn-ghost"
             >
-              coach pick: {recommendation.title} →
+              try {recommendation.title} next →
             </button>
           )}
           <button type="button" onClick={backToLabMenu} className="chalk-btn-ghost">

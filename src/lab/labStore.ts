@@ -22,7 +22,10 @@ export type LabModuleId =
   | 'enthalpy'
   | 'planning'
 
-export type LabScreen = 'level-select' | 'menu' | LabModuleId | 'results'
+export type LabScreen = 'level-select' | 'menu' | 'challenge' | LabModuleId | 'results'
+
+/** Free practice stations vs random mixed test */
+export type LabPlayMode = 'practice' | 'test'
 
 export type MascotMood = 'idle' | 'cheer' | 'curious' | 'think'
 
@@ -64,6 +67,7 @@ function currentExamLevel(): ExamLevel | null {
 interface LabState {
   track: AppTrack
   labScreen: LabScreen
+  playMode: LabPlayMode
   stubModuleId: LabModuleId | null
   notebookOpen: boolean
   mascotMood: MascotMood
@@ -72,6 +76,8 @@ interface LabState {
   setTrack: (t: AppTrack) => void
   setExamLevel: (level: ExamLevel) => void
   clearExamLevel: () => void
+  setPlayMode: (mode: LabPlayMode) => void
+  startChallenge: () => void
   openLabModule: (id: LabModuleId) => void
   setLabScreen: (s: LabScreen) => void
   setNotebookOpen: (open: boolean) => void
@@ -82,7 +88,13 @@ interface LabState {
 }
 
 /** Modules playable today (rest show Coming soon stub) */
-export const PLAYABLE_MODULES: LabModuleId[] = ['apparatus', 'cations', 'titration', 'gases']
+export const PLAYABLE_MODULES: LabModuleId[] = [
+  'apparatus',
+  'cations',
+  'titration',
+  'gases',
+  'planning',
+]
 
 export const LAB_MODULES: LabModuleDef[] = [
   {
@@ -196,11 +208,11 @@ export const LAB_MODULES: LabModuleDef[] = [
   {
     id: 'planning',
     title: 'Planning (P)',
-    blurb: 'Design a method for a given problem — scored vs model answer.',
-    levels: ['a'],
-    status: 'soon',
+    blurb: 'Design a method for a given problem and get clear feedback on what to include.',
+    levels: ['o', 'a'],
+    status: 'ready',
     accent: 'from-[#94a3b8] to-[#475569]',
-    syllabusTag: 'A H2 · Planning',
+    syllabusTag: 'O / A · Planning',
   },
 ]
 
@@ -212,19 +224,19 @@ export const LEVEL_META: Record<
     title: 'N-Level',
     exam: 'Basic practical skills',
     blurb: 'Apparatus, simple gas tests, separation, and safety — with extra hints.',
-    scaffolding: 'More hints & simpler wording',
+    scaffolding: 'extra hints',
   },
   o: {
     title: 'O-Level',
     exam: 'SEAB 6092 Paper 3',
-    blurb: 'Titration, full QA (cations/anions), gas tests — observation language like the mark scheme.',
-    scaffolding: 'Balanced hints',
+    blurb: 'Titration, qualitative analysis, gas tests, and planning — with exam-style observations.',
+    scaffolding: 'balanced hints',
   },
   a: {
     title: 'A-Level H2',
     exam: 'SEAB 9729',
-    blurb: 'Organic tests, kinetics, calorimetry, planning — less hand-holding, fuller conclusions.',
-    scaffolding: 'Minimal scaffolding',
+    blurb: 'Planning practice plus the core practical skills — fewer hints, fuller conclusions.',
+    scaffolding: 'fewer hints',
   },
 }
 
@@ -239,6 +251,7 @@ export function modulesForLevel(level: ExamLevel): LabModuleDef[] {
 export const useLabStore = create<LabState>((set) => ({
   track: 'home',
   labScreen: 'level-select',
+  playMode: 'practice',
   stubModuleId: null,
   notebookOpen: false,
   mascotMood: 'idle',
@@ -276,6 +289,18 @@ export const useLabStore = create<LabState>((set) => ({
     useProgressStore.getState().setLevel(null)
     set({ labScreen: 'level-select', lastResult: null })
   },
+
+  setPlayMode: (playMode) => set({ playMode }),
+
+  startChallenge: () =>
+    set({
+      track: 'lab',
+      labScreen: 'challenge',
+      playMode: 'test',
+      lastResult: null,
+      notebookOpen: false,
+      mascotMood: 'curious',
+    }),
 
   openLabModule: (id) => {
     if (PLAYABLE_MODULES.includes(id)) {

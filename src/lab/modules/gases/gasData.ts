@@ -68,13 +68,49 @@ export const GASES: GasProfile[] = [
   },
 ]
 
-export const TEST_METHODS: Array<{ id: TestMethodId; label: string; emoji: string }> = [
-  { id: 'lighted-splint', label: 'Lighted splint', emoji: '🔥' },
-  { id: 'glowing-splint', label: 'Glowing splint', emoji: '✨' },
-  { id: 'limewater', label: 'Limewater', emoji: '🥛' },
-  { id: 'damp-red-litmus', label: 'Damp red litmus', emoji: '📄' },
-  { id: 'damp-blue-litmus', label: 'Damp blue litmus', emoji: '📘' },
-  { id: 'acid-kmno4', label: 'Acidified KMnO₄', emoji: '🟣' },
+export const TEST_METHODS: Array<{
+  id: TestMethodId
+  label: string
+  emoji: string
+  /** Short hover tip — what the tool is */
+  tip: string
+}> = [
+  {
+    id: 'lighted-splint',
+    label: 'Lighted splint',
+    emoji: '🔥',
+    tip: 'A wooden stick with a flame burning. Used for hydrogen — listen for a squeaky “pop”.',
+  },
+  {
+    id: 'glowing-splint',
+    label: 'Glowing splint',
+    emoji: '✨',
+    tip: 'Same stick, but the flame is blown out — only an ember glows. Used for oxygen — the ember can relight.',
+  },
+  {
+    id: 'limewater',
+    label: 'Limewater',
+    emoji: '🥛',
+    tip: 'Calcium hydroxide solution. Turns milky with carbon dioxide.',
+  },
+  {
+    id: 'damp-red-litmus',
+    label: 'Damp red litmus',
+    emoji: '📄',
+    tip: 'Moist red litmus paper. Turns blue in alkaline gas (ammonia).',
+  },
+  {
+    id: 'damp-blue-litmus',
+    label: 'Damp blue litmus',
+    emoji: '📘',
+    tip: 'Moist blue litmus paper. Chlorine turns it red, then bleaches it white.',
+  },
+  {
+    id: 'acid-kmno4',
+    label: 'Acidified KMnO₄',
+    emoji: '🟣',
+    tip: 'Purple potassium manganate(VII) with acid. Decolorized by sulfur dioxide.',
+  },
 ]
 
 export const GAS_NOTES = [

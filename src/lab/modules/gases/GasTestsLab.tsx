@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
@@ -17,36 +17,63 @@ import { NotebookPanel } from '../../NotebookPanel'
 import { LabChrome } from '../../shared/LabChrome'
 import { ObservationLog } from '../../shared/ObservationLog'
 import { TestTube } from '../../shared/TestTube'
+import { playGasResultSound, playLabSound } from '../../shared/labSounds'
 import { useLabStore } from '../../labStore'
+import { GasProbe } from './GasProbe'
 import { GASES, GAS_NOTES, TEST_METHODS, type TestMethodId } from './gasData'
 import { useGasStore } from './gasStore'
 
-function DraggableTest({ id, label, emoji }: { id: string; label: string; emoji: string }) {
+function TestMethodButton({
+  id,
+  label,
+  emoji,
+  tip,
+  selected,
+  onSelect,
+}: {
+  id: TestMethodId
+  label: string
+  emoji: string
+  tip: string
+  selected: boolean
+  onSelect: () => void
+}) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id })
   return (
-    <button
-      ref={setNodeRef}
-      type="button"
-      style={{ transform: CSS.Translate.toString(transform), opacity: isDragging ? 0.35 : 1 }}
-      className="flex w-full touch-none items-center gap-2 chalk-dashed px-3 py-2 text-left font-[family-name:var(--font-ui)] text-xs text-[var(--chalk-white)]"
-      {...listeners}
-      {...attributes}
-    >
-      <span className="text-lg">{emoji}</span>
-      {label}
-    </button>
+    <div className={`group relative ${selected ? 'rounded-2xl ring-2 ring-[var(--teal)]' : ''}`}>
+      <button
+        ref={setNodeRef}
+        type="button"
+        style={{ transform: CSS.Translate.toString(transform), opacity: isDragging ? 0.35 : 1 }}
+        className="flex w-full touch-none items-center gap-2 chalk-dashed px-3 py-2 text-left font-[family-name:var(--font-ui)] text-xs text-[var(--chalk-white)]"
+        onClick={onSelect}
+        {...listeners}
+        {...attributes}
+      >
+        <span className="text-lg" aria-hidden>
+          {emoji}
+        </span>
+        {label}
+      </button>
+      <div
+        role="tooltip"
+        className="pointer-events-none absolute left-0 top-full z-20 mt-1 w-[13.5rem] rounded-lg border border-[var(--chalk-dim)] bg-[var(--board-2)] px-3 py-2 font-[family-name:var(--font-ui)] text-[11px] leading-snug text-[var(--chalk-white)] opacity-0 shadow-lg transition group-hover:opacity-100 group-focus-within:opacity-100 max-lg:hidden"
+      >
+        {tip}
+      </div>
+    </div>
   )
 }
 
-function MouthDrop({ children }: { children: ReactNode }) {
+function MouthDrop({ children, hot }: { children: ReactNode; hot: boolean }) {
   const { setNodeRef, isOver } = useDroppable({ id: 'gas-mouth' })
   return (
     <div
       ref={setNodeRef}
-      className={`relative rounded-3xl p-2 ${isOver ? 'ring-4 ring-[var(--coral)]/40' : ''}`}
+      className={`relative rounded-3xl p-2 ${isOver || hot ? 'ring-4 ring-[var(--coral)]/40' : ''}`}
     >
       {children}
-      <p className="mt-1 text-center text-[10px] font-semibold text-[var(--ink-muted)]">
+      <p className="mt-1 text-center font-[family-name:var(--font-ui)] text-[10px] text-[var(--chalk-dim)]">
         Drop test at tube mouth
       </p>
     </div>
@@ -72,10 +99,25 @@ export function GasTestsLab() {
   const buildCheckPayload = useGasStore((s) => s.buildCheckPayload)
 
   const [dragging, setDragging] = useState<string | null>(null)
+  const [probeTest, setProbeTest] = useState<TestMethodId | null>(null)
+  const [probeActive, setProbeActive] = useState(false)
+  const [probeOutcome, setProbeOutcome] = useState<'pop' | 'relight' | 'idle' | null>(null)
+  const [busy, setBusy] = useState(false)
+  const busyRef = useRef(false)
+  const timers = useRef<number[]>([])
+
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 100, tolerance: 8 } }),
   )
+
+  useEffect(() => {
+    return () => {
+      timers.current.forEach((id) => window.clearTimeout(id))
+    }
+  }, [])
+
+  const selectedMeta = TEST_METHODS.find((t) => t.id === selectedTest)
 
   const liquid =
     animation === 'cloudy'
@@ -86,14 +128,67 @@ export function GasTestsLab() {
           ? 'rgba(147, 197, 253, 0.4)'
           : 'rgba(200, 230, 245, 0.45)'
 
+  function clearTimers() {
+    timers.current.forEach((id) => window.clearTimeout(id))
+    timers.current = []
+  }
+
+  function runTestSequence(testId: TestMethodId) {
+    if (busyRef.current) return
+    busyRef.current = true
+    setBusy(true)
+    clearTimers()
+    selectTest(testId)
+    setProbeTest(testId)
+    setProbeOutcome(null)
+    setProbeActive(false)
+    playLabSound('approach')
+
+    // spring in
+    const t1 = window.setTimeout(() => setProbeActive(true), 40)
+    // apply chemistry + SFX at contact
+    const t2 = window.setTimeout(() => {
+      applyTest()
+      const state = useGasStore.getState()
+      const anim = state.animation
+      const positive = Boolean(anim) || (state.feedback?.startsWith('Positive') ?? false)
+      playGasResultSound(anim, positive)
+      if (anim === 'pop') setProbeOutcome('pop')
+      else if (anim === 'relight') setProbeOutcome('relight')
+      else setProbeOutcome('idle')
+      setMascotMood(positive ? 'cheer' : 'think')
+    }, 780)
+    // retract probe
+    const t3 = window.setTimeout(() => {
+      setProbeActive(false)
+    }, 2100)
+    const t4 = window.setTimeout(() => {
+      setProbeTest(null)
+      setProbeOutcome(null)
+      busyRef.current = false
+      setBusy(false)
+    }, 2600)
+    timers.current = [t1, t2, t3, t4]
+  }
+
   function onDragEnd(e: DragEndEvent) {
     setDragging(null)
     const id = String(e.active.id) as TestMethodId
     selectTest(id)
+    playLabSound('click')
     if (e.over?.id === 'gas-mouth') {
-      useGasStore.getState().applyTest()
-      setMascotMood('think')
+      runTestSequence(id)
     }
+  }
+
+  function handleApply() {
+    if (!selectedTest) {
+      useGasStore.setState({ feedback: 'Choose a test method first.' })
+      setMascotMood('curious')
+      playLabSound('click')
+      return
+    }
+    runTestSequence(selectedTest)
   }
 
   function check() {
@@ -140,14 +235,41 @@ export function GasTestsLab() {
               test methods
             </h2>
             {TEST_METHODS.map((t) => (
-              <div key={t.id} className={selectedTest === t.id ? 'ring-2 ring-[var(--teal)] rounded-2xl' : ''}>
-                <DraggableTest {...t} />
-              </div>
+              <TestMethodButton
+                key={t.id}
+                {...t}
+                selected={selectedTest === t.id}
+                onSelect={() => {
+                  selectTest(t.id)
+                  playLabSound('click')
+                }}
+              />
             ))}
-            <button type="button" onClick={applyTest} className="mt-2 w-full chalk-btn-check text-sm">
-              apply test
+            {selectedMeta && (
+              <p className="rounded-lg border border-[var(--chalk-dim)]/50 px-2 py-2 font-[family-name:var(--font-ui)] text-[11px] leading-snug text-[var(--chalk-dim)] lg:hidden">
+                {selectedMeta.tip}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={handleApply}
+              disabled={busy}
+              className="mt-2 w-full chalk-btn-check text-sm disabled:opacity-60"
+            >
+              {busy ? 'testing…' : 'apply test'}
             </button>
-            <button type="button" onClick={reset} className="w-full chalk-btn-ghost">
+            <button
+              type="button"
+              onClick={() => {
+                clearTimers()
+                busyRef.current = false
+                setBusy(false)
+                setProbeTest(null)
+                setProbeActive(false)
+                reset()
+              }}
+              className="w-full chalk-btn-ghost"
+            >
               new gas
             </button>
             {feedback && (
@@ -158,15 +280,24 @@ export function GasTestsLab() {
           </aside>
 
           <div className="space-y-4">
-            <div className="chalk-panel relative flex flex-wrap items-end justify-center gap-6 px-4 py-10">
-              <MouthDrop>
-                <TestTube label="Unknown gas" liquidColor={liquid} bubbling={animation === 'pop'} />
+            <div className="chalk-panel relative flex min-h-[18rem] flex-wrap items-end justify-center gap-6 overflow-hidden px-4 py-10">
+              {probeTest && (
+                <GasProbe test={probeTest} active={probeActive} outcome={probeOutcome} />
+              )}
+
+              <MouthDrop hot={probeActive}>
+                <TestTube
+                  label="Unknown gas"
+                  liquidColor={liquid}
+                  bubbling={animation === 'pop' || probeActive}
+                  highlight={probeActive}
+                />
               </MouthDrop>
 
               <AnimatePresence>
                 {animation === 'pop' && (
                   <motion.div
-                    className="absolute top-8 text-3xl font-black text-[var(--coral)]"
+                    className="absolute top-8 font-[family-name:var(--font-chalk)] text-3xl text-[var(--chalk-coral)]"
                     initial={{ scale: 0.2, opacity: 0 }}
                     animate={{ scale: 1.4, opacity: 1 }}
                     exit={{ opacity: 0 }}
@@ -176,16 +307,16 @@ export function GasTestsLab() {
                 )}
                 {animation === 'relight' && (
                   <motion.div
-                    className="absolute top-10 text-2xl"
+                    className="absolute top-10 font-[family-name:var(--font-chalk)] text-2xl text-[var(--chalk-amber)]"
                     animate={{ opacity: [0.4, 1, 0.4], scale: [1, 1.15, 1] }}
                     transition={{ repeat: Infinity, duration: 0.8 }}
                   >
-                    🔥 Splint relights
+                    flame returns!
                   </motion.div>
                 )}
                 {animation === 'bleach' && (
                   <motion.p
-                    className="absolute bottom-6 text-sm font-bold text-[var(--ink)]"
+                    className="absolute bottom-6 font-[family-name:var(--font-ui)] text-sm text-[var(--chalk-white)]"
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                   >
@@ -195,7 +326,7 @@ export function GasTestsLab() {
               </AnimatePresence>
 
               {lastResultText && (
-                <p className="w-full text-center text-sm font-semibold text-[var(--teal-deep)]">
+                <p className="w-full text-center font-[family-name:var(--font-ui)] text-sm font-semibold text-[var(--chalk-teal)]">
                   {lastResultText}
                 </p>
               )}
@@ -230,9 +361,16 @@ export function GasTestsLab() {
         </div>
       </LabChrome>
 
-      <NotebookPanel open={notebookOpen} onClose={() => setNotebookOpen(false)} notes={GAS_NOTES} title="Gas test notes" />
+      <NotebookPanel
+        open={notebookOpen}
+        onClose={() => setNotebookOpen(false)}
+        notes={GAS_NOTES}
+        title="Gas test notes"
+      />
       <DragOverlay>
-        {dragging ? <div className="rounded-xl bg-white px-3 py-2 text-xs font-bold shadow-lg">{dragging}</div> : null}
+        {dragging ? (
+          <div className="rounded-xl bg-white px-3 py-2 text-xs font-bold shadow-lg">{dragging}</div>
+        ) : null}
       </DragOverlay>
     </DndContext>
   )

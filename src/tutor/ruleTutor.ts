@@ -134,9 +134,9 @@ export const ruleTutorAdapter: TutorAdapter = {
         sticky: 'nice — keep that streak warm!',
         coachNote:
           level === 'N'
-            ? 'Solid work. Next time, try writing the observation in full SEAB style without peeking.'
+            ? 'Solid work. Next time, try writing the full observation without peeking.'
             : 'Clean run. Challenge yourself: explain the chemistry aloud in one sentence, then try a harder station.',
-        drill: 'Optional: replay once more under timed conditions.',
+        drill: 'Optional: try once more with a timer.',
       }
     }
 
@@ -166,7 +166,7 @@ export function getTutorAdapter(): TutorAdapter {
   return activeTutor
 }
 
-/** Later: setTutorAdapter(llmTutorAdapter) after you add an API */
+/** Live LLM coaching is in useTutor + /api/tutor/*; this adapter is the offline fallback. */
 export function setTutorAdapter(adapter: TutorAdapter) {
   activeTutor = adapter
 }

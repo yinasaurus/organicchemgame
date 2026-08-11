@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { fetchAiStatus, getAiEnabled, setAiEnabled, type AiStatus } from '../tutor'
 import { useProgress } from '../progress'
 import { useLabStore } from './labStore'
 
@@ -12,6 +13,14 @@ export function LabSettings({ open, onClose }: Props) {
   const clearExamLevel = useLabStore((s) => s.clearExamLevel)
   const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [aiOn, setAiOn] = useState(getAiEnabled)
+  const [aiStatus, setAiStatus] = useState<AiStatus | null>(null)
+
+  useEffect(() => {
+    if (!open) return
+    setAiOn(getAiEnabled())
+    void fetchAiStatus().then(setAiStatus)
+  }, [open])
 
   if (!open) return null
 
@@ -25,6 +34,11 @@ export function LabSettings({ open, onClose }: Props) {
     } finally {
       setBusy(false)
     }
+  }
+
+  function toggleAi(next: boolean) {
+    setAiEnabled(next)
+    setAiOn(next)
   }
 
   return (
@@ -65,7 +79,7 @@ export function LabSettings({ open, onClose }: Props) {
           <div className="flex justify-between gap-2">
             <dt className="text-[var(--chalk-dim)]">xp / streak</dt>
             <dd className="text-[var(--chalk-white)]">
-              {xp} · <span className="text-[var(--chalk-pink)]">🔥 {streak}</span>
+              {xp} · <span className="text-[var(--chalk-pink)]">streak {streak}</span>
             </dd>
           </div>
           <div className="flex justify-between gap-2">
@@ -74,8 +88,41 @@ export function LabSettings({ open, onClose }: Props) {
           </div>
         </dl>
 
+        <section className="chalk-dashed mt-4 space-y-2 px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="font-[family-name:var(--font-chalk)] text-sm text-[var(--chalk-amber)]">
+                coach tips
+              </p>
+              <p className="font-[family-name:var(--font-ui)] text-xs text-[var(--chalk-dim)]">
+                helpful hints after attempts and in planning
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={aiOn}
+              onClick={() => toggleAi(!aiOn)}
+              className={`min-h-9 rounded-lg border px-3 font-[family-name:var(--font-ui)] text-xs ${
+                aiOn
+                  ? 'border-[var(--chalk-teal)] text-[var(--chalk-teal)]'
+                  : 'border-[var(--chalk-dim)] text-[var(--chalk-dim)]'
+              }`}
+            >
+              {aiOn ? 'on' : 'off'}
+            </button>
+          </div>
+          <p className="font-[family-name:var(--font-ui)] text-xs text-[var(--chalk-dim)]">
+            {aiOn
+              ? aiStatus?.configured
+                ? 'coach is ready'
+                : 'coach tips are available'
+              : 'coach tips are turned off'}
+          </p>
+        </section>
+
         <p className="mt-4 font-[family-name:var(--font-ui)] text-xs text-[var(--chalk-dim)]">
-          saved on this device. reset clears xp, streak, level, and mistake logs.
+          your progress is saved on this device. reset clears xp, streak, level, and attempt history.
         </p>
 
         {!confirming ? (

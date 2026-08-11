@@ -65,6 +65,8 @@ interface GameState {
   puzzlesCompleted: number
   route: RouteStep[]
   feedback: FeedbackState | null
+  /** Last reagent that produced an error toast (for AI coach hints) */
+  lastTriedReagent: string | null
   shaking: boolean
   hoveredReagent: string | null
   formulaMode: 'skeletal' | 'displayed' | 'structural'
@@ -197,6 +199,7 @@ export const useGameStore = create<GameState>((set, get) => ({
   puzzlesCompleted: initialProgress.puzzlesCompleted,
   route: [],
   feedback: null,
+  lastTriedReagent: null,
   shaking: false,
   hoveredReagent: null,
   formulaMode: 'skeletal',
@@ -300,6 +303,7 @@ export const useGameStore = create<GameState>((set, get) => ({
 
       set({
         feedback: { kind: 'error', message: result.message },
+        lastTriedReagent: reagentLabel,
         shaking: true,
         streak: newStreak,
       })

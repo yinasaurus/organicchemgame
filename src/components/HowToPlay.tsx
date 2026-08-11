@@ -49,7 +49,7 @@ export function HowToPlay() {
           </li>
           <li>
             Use <strong className="text-[var(--ink)]">Practice</strong> for drilling,{' '}
-            <strong className="text-[var(--ink)]">Exam</strong> for timed mark-scheme style, and{' '}
+            <strong className="text-[var(--ink)]">Exam</strong> for a timed challenge, and{' '}
             <strong className="text-[var(--ink)]">Spaced</strong> for weak spots.
           </li>
           <li>

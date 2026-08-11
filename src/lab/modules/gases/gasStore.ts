@@ -71,7 +71,11 @@ export const useGasStore = create<GasState>((set, get) => ({
       feedback: 'New unknown gas collected. Choose a test!',
     }),
 
-  selectTest: (selectedTest) => set({ selectedTest, feedback: `Selected ${selectedTest}. Drag to the tube or tap Apply.` }),
+  selectTest: (selectedTest) =>
+    set({
+      selectedTest,
+      feedback: 'Ready — drag to the tube mouth or tap Apply test.',
+    }),
 
   applyTest: () => {
     const { unknown, selectedTest, observations } = get()
@@ -80,11 +84,23 @@ export const useGasStore = create<GasState>((set, get) => ({
       return
     }
     const r = resultFor(unknown, selectedTest)
+    const label =
+      selectedTest === 'lighted-splint'
+        ? 'Lighted splint'
+        : selectedTest === 'glowing-splint'
+          ? 'Glowing splint'
+          : selectedTest === 'limewater'
+            ? 'Limewater'
+            : selectedTest === 'damp-red-litmus'
+              ? 'Damp red litmus'
+              : selectedTest === 'damp-blue-litmus'
+                ? 'Damp blue litmus'
+                : 'Acidified KMnO₄'
     set({
       lastResultText: r.text,
       animation: r.anim,
-      observations: obs(observations, `Applied ${selectedTest}`, r.text),
-      feedback: r.positive ? `Positive result: ${r.text}` : `No match: ${r.text}`,
+      observations: obs(observations, `Applied ${label}`, r.text),
+      feedback: r.positive ? `Positive — ${r.text}` : `No match — ${r.text}`,
     })
   },
 

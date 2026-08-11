@@ -10,7 +10,9 @@ import { LevelSelect } from './lab/LevelSelect'
 import { ApparatusLab } from './lab/modules/apparatus/ApparatusLab'
 import { GasTestsLab } from './lab/modules/gases/GasTestsLab'
 import { QualitativeLab } from './lab/modules/qa/QualitativeLab'
+import { PlanningLab } from './lab/modules/planning/PlanningLab'
 import { TitrationLab } from './lab/modules/titration/TitrationLab'
+import { RandomTestLab } from './lab/challenge/RandomTestLab'
 import { ResultsScreen } from './lab/shared/ResultsScreen'
 import { PLAYABLE_MODULES, useLabStore, type LabModuleId } from './lab/labStore'
 import { useProgress } from './progress'
@@ -62,11 +64,13 @@ function LabApp() {
 
   if (labScreen === 'level-select' || (labScreen === 'menu' && !examLevel)) return <LevelSelect />
   if (labScreen === 'menu') return <LabMenu />
+  if (labScreen === 'challenge') return <RandomTestLab />
   if (labScreen === 'results') return <ResultsScreen />
   if (labScreen === 'apparatus') return <ApparatusLab />
   if (labScreen === 'cations') return <QualitativeLab />
   if (labScreen === 'titration') return <TitrationLab />
   if (labScreen === 'gases') return <GasTestsLab />
+  if (labScreen === 'planning') return <PlanningLab />
   if (!PLAYABLE_MODULES.includes(labScreen as LabModuleId)) return <ComingSoonLab />
   return <LabMenu />
 }

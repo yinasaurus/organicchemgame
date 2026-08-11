@@ -15,6 +15,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { NotebookPanel } from '../../NotebookPanel'
 import { HazardBadge } from '../../shared/HazardBadge'
 import { LabChrome } from '../../shared/LabChrome'
+import { ObservationCoach } from '../../shared/ObservationCoach'
 import { ObservationLog } from '../../shared/ObservationLog'
 import { TestTube } from '../../shared/TestTube'
 import { useLabStore } from '../../labStore'
@@ -155,7 +156,7 @@ export function QualitativeLab() {
     >
       <LabChrome
         title="cation tests"
-        subtitle="SEAB-style · NaOH / aq. NH₃ · ppt + excess"
+        subtitle="NaOH / aq. NH₃ · ppt + excess"
         mood="qa"
         rightSlot={
           <button type="button" onClick={() => setNotebookOpen(true)} className="chalk-btn-ghost">
@@ -222,6 +223,11 @@ export function QualitativeLab() {
 
             <ObservationLog entries={observations} />
 
+            <ObservationCoach
+              draftHint={observations.at(-1)?.observation ?? ''}
+              context={`Cation QA unknown. Tube stage: ${tube.stage}. Reagent: ${tube.reagent ?? 'none'}. Drops: ${tube.drops}. Student may write informal notes; coach into SEAB ppt/excess style. Do not reveal the cation identity.`}
+            />
+
             <section className="chalk-panel p-4">
               <p className="font-[family-name:var(--font-chalk)] text-[13px] text-[var(--chalk-coral)]">
                 conclusion
@@ -256,7 +262,7 @@ export function QualitativeLab() {
         open={notebookOpen}
         onClose={() => setNotebookOpen(false)}
         notes={QA_NOTES}
-        title="Cation QA notes (SEAB style)"
+        title="Cation test notes"
       />
 
       <DragOverlay dropAnimation={null}>
