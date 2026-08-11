@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Chem Lab Chalkboard Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Work+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --board:#1c2a24;
+    --board-2:#182420;
+    --chalk-white:#f2f0e6;
+    --chalk-teal:#7fd1b5;
+    --chalk-amber:#f0b35e;
+    --chalk-coral:#e8724c;
+    --chalk-pink:#e6849e;
+    --chalk-dim: rgba(242,240,230,0.35);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--board);
+    font-family:'Work Sans', sans-serif;
+    color:var(--chalk-white);
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .frame{
+    position:relative;
+    width:900px;
+    max-width:100%;
+    background:
+      radial-gradient(circle at 15% 20%, rgba(255,255,255,0.03), transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(255,255,255,0.03), transparent 40%),
+      var(--board);
+    border-radius:14px;
+    overflow:hidden;
+    box-shadow: 0 0 0 6px var(--board-2), 0 20px 60px rgba(0,0,0,0.4);
+  }
+  .bg-scribbles{
+    position:absolute;
+    inset:0;
+    opacity:0.16;
+    pointer-events:none;
+  }
+  .content{
+    position:relative;
+    z-index:2;
+    padding:20px 24px 28px;
+  }
+
+  /* Top bar */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:18px;
+    font-family:'Kalam', cursive;
+  }
+  .topbar .back{
+    font-size:15px;
+    color:var(--chalk-dim);
+  }
+  .topbar .title{
+    font-size:22px;
+    color:var(--chalk-white);
+    text-align:center;
+  }
+  .xp-wrap{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:14px;
+    color:var(--chalk-amber);
+  }
+  .xp-bar{
+    width:90px;
+    height:8px;
+    border:1.5px solid var(--chalk-amber);
+    border-radius:5px;
+    overflow:hidden;
+    background:transparent;
+  }
+  .xp-fill{
+    height:100%;
+    width:62%;
+    background:var(--chalk-amber);
+  }
+
+  /* Main layout */
+  .lab-grid{
+    display:grid;
+    grid-template-columns:150px 1fr;
+    gap:18px;
+  }
+
+  /* Shelf */
+  .shelf{
+    border:1.5px dashed var(--chalk-dim);
+    border-radius:10px;
+    padding:14px 10px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+    align-items:center;
+  }
+  .shelf-label{
+    font-family:'Kalam', cursive;
+    font-size:14px;
+    color:var(--chalk-dim);
+    margin-bottom:-6px;
+  }
+  .reagent{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+    cursor:grab;
+  }
+  .reagent span{
+    font-size:11px;
+    color:var(--chalk-dim);
+    font-family:'Work Sans';
+  }
+
+  /* Bench */
+  .bench{
+    border:1.5px solid rgba(242,240,230,0.18);
+    border-radius:10px;
+    padding:20px;
+    position:relative;
+    min-height:280px;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    gap:60px;
+  }
+  .bench-floor{
+    position:absolute;
+    left:16px; right:16px; bottom:18px;
+    border-top:1.5px solid var(--chalk-dim);
+  }
+  .apparatus-label{
+    font-family:'Kalam', cursive;
+    font-size:13px;
+    color:var(--chalk-teal);
+    text-align:center;
+    margin-top:4px;
+  }
+
+  /* Sticky note hint */
+  .sticky{
+    position:absolute;
+    top:14px;
+    right:18px;
+    background:var(--chalk-amber);
+    color:#3a2a10;
+    font-family:'Kalam', cursive;
+    font-size:13px;
+    padding:10px 12px;
+    border-radius:2px;
+    transform:rotate(4deg);
+    box-shadow:0 6px 14px rgba(0,0,0,0.35);
+    max-width:150px;
+    line-height:1.3;
+  }
+  .sticky::before{
+    content:'';
+    position:absolute;
+    top:-8px; left:16px;
+    width:14px; height:14px;
+    background:#b3492b;
+    border-radius:50%;
+    box-shadow:0 2px 4px rgba(0,0,0,0.4);
+  }
+
+  /* Question panel */
+  .question-panel{
+    margin-top:20px;
+    border:1.5px solid rgba(242,240,230,0.18);
+    border-radius:10px;
+    padding:18px 20px;
+  }
+  .q-label{
+    font-family:'Kalam', cursive;
+    color:var(--chalk-coral);
+    font-size:13px;
+    margin-bottom:6px;
+  }
+  .q-text{
+    font-family:'Kalam', cursive;
+    font-size:19px;
+    color:var(--chalk-white);
+    margin-bottom:16px;
+    line-height:1.4;
+  }
+  .options{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:10px;
+  }
+  .opt{
+    border:1.5px solid var(--chalk-dim);
+    border-radius:8px;
+    padding:10px 14px;
+    font-size:14px;
+    color:var(--chalk-white);
+    font-family:'Work Sans';
+    cursor:pointer;
+  }
+  .opt.correct{
+    border-color:var(--chalk-teal);
+    color:var(--chalk-teal);
+  }
+  .opt.selected{
+    background:rgba(242,240,230,0.06);
+  }
+  .actions{
+    margin-top:16px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .submit-btn{
+    font-family:'Kalam', cursive;
+    font-size:16px;
+    background:none;
+    border:2px solid var(--chalk-coral);
+    color:var(--chalk-coral);
+    padding:8px 22px;
+    border-radius:8px;
+    cursor:pointer;
+  }
+  .streak{
+    font-family:'Kalam', cursive;
+    font-size:13px;
+    color:var(--chalk-pink);
+  }
+
+  .notebook-toggle{
+    font-family:'Kalam', cursive;
+    font-size:12px;
+    color:var(--chalk-dim);
+    text-decoration:underline;
+    cursor:pointer;
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+
+  <svg class="bg-scribbles" viewBox="0 0 900 600" xmlns="http://www.w3.org/2000/svg">
+    <!-- benzene ring cluster, top left -->
+    <g stroke="var(--chalk-white)" stroke-width="1.2" fill="none" opacity="0.8">
+      <polygon points="60,60 90,44 120,60 120,92 90,108 60,92" />
+      <polygon points="120,60 150,44 180,60 180,92 150,108 120,92" />
+      <line x1="66" y1="63" x2="84" y2="53" />
+      <line x1="66" y1="88" x2="84" y2="98" />
+      <line x1="96" y1="53" x2="114" y2="63" />
+    </g>
+    <text x="52" y="130" fill="var(--chalk-teal)" font-family="Kalam" font-size="13">C6H6</text>
+
+    <!-- structural formula scribble top right -->
+    <g stroke="var(--chalk-amber)" stroke-width="1" fill="none" opacity="0.7">
+      <path d="M700 50 L730 34 L760 50 L790 34" />
+      <line x1="730" y1="34" x2="730" y2="14" />
+    </g>
+    <text x="695" y="20" fill="var(--chalk-amber)" font-family="Kalam" font-size="12">CH3-CH2-OH</text>
+
+    <!-- hexagon ring bottom left -->
+    <g stroke="var(--chalk-pink)" stroke-width="1.1" fill="none" opacity="0.6">
+      <polygon points="40,480 70,464 100,480 100,512 70,528 40,512" />
+    </g>
+    <text x="35" y="545" fill="var(--chalk-pink)" font-family="Kalam" font-size="12">C2H4</text>
+
+    <!-- equation scribbles -->
+    <text x="360" y="30" fill="var(--chalk-white)" font-family="Kalam" font-size="13" opacity="0.5">2KMnO4 + ... </text>
+    <text x="620" y="560" fill="var(--chalk-white)" font-family="Kalam" font-size="13" opacity="0.5">NaOH (aq) + excess</text>
+    <text x="770" y="300" fill="var(--chalk-teal)" font-family="Kalam" font-size="13" opacity="0.5">Rf = distance moved</text>
+
+    <!-- extra hexagon cluster bottom right -->
+    <g stroke="var(--chalk-white)" stroke-width="1" fill="none" opacity="0.55">
+      <polygon points="780,470 808,455 836,470 836,500 808,515 780,500" />
+      <polygon points="836,500 864,485 892,500 892,530 864,545 836,530" />
+    </g>
+  </svg>
+
+  <div class="content">
+
+    <div class="topbar">
+      <div class="back">&#8592; back</div>
+      <div class="title">titration station</div>
+      <div class="xp-wrap">
+        <span>lvl 4</span>
+        <div class="xp-bar"><div class="xp-fill"></div></div>
+      </div>
+    </div>
+
+    <div class="lab-grid">
+
+      <div class="shelf">
+        <div class="shelf-label">shelf</div>
+
+        <div class="reagent">
+          <svg width="34" height="46" viewBox="0 0 34 46">
+            <path d="M10 4 L10 16 L4 40 Q4 44 8 44 L26 44 Q30 44 30 40 L24 16 L24 4" fill="none" stroke="var(--chalk-white)" stroke-width="1.4"/>
+            <path d="M9 30 L25 30" stroke="var(--chalk-teal)" stroke-width="1.2"/>
+            <rect x="7" y="2" width="20" height="4" rx="1" fill="none" stroke="var(--chalk-white)" stroke-width="1.2"/>
+          </svg>
+          <span>HCl (aq)</span>
+        </div>
+
+        <div class="reagent">
+          <svg width="30" height="46" viewBox="0 0 30 46">
+            <rect x="9" y="4" width="12" height="10" fill="none" stroke="var(--chalk-white)" stroke-width="1.3"/>
+            <path d="M9 14 L9 40 Q9 44 13 44 L17 44 Q21 44 21 40 L21 14" fill="none" stroke="var(--chalk-white)" stroke-width="1.3"/>
+            <rect x="10" y="24" width="10" height="16" fill="none" stroke="var(--chalk-amber)" stroke-width="1"/>
+          </svg>
+          <span>phenolph.</span>
+        </div>
+
+        <div class="reagent">
+          <svg width="30" height="40" viewBox="0 0 30 40">
+            <line x1="15" y1="2" x2="15" y2="14" stroke="var(--chalk-white)" stroke-width="1.3"/>
+            <rect x="8" y="14" width="14" height="22" rx="2" fill="none" stroke="var(--chalk-white)" stroke-width="1.3"/>
+            <line x1="8" y1="20" x2="22" y2="20" stroke="var(--chalk-dim)" stroke-width="0.8"/>
+          </svg>
+          <span>NaOH (aq)</span>
+        </div>
+
+        <div class="reagent">
+          <svg width="26" height="30" viewBox="0 0 26 30">
+            <path d="M6 2 L20 2 L20 8 L24 28 L2 28 Z" fill="none" stroke="var(--chalk-white)" stroke-width="1.2"/>
+          </svg>
+          <span>litmus</span>
+        </div>
+      </div>
+
+      <div class="bench">
+        <div class="bench-floor"></div>
+        <div class="sticky">psst — add dropwise near the endpoint!</div>
+
+        <div>
+          <svg width="60" height="200" viewBox="0 0 60 200">
+            <rect x="10" y="4" width="8" height="14" fill="none" stroke="var(--chalk-white)" stroke-width="1.4"/>
+            <path d="M14 18 L14 150" stroke="var(--chalk-white)" stroke-width="1.4"/>
+            <rect x="4" y="18" width="20" height="130" rx="3" fill="none" stroke="var(--chalk-white)" stroke-width="1.4"/>
+            <line x1="4" y1="40" x2="10" y2="40" stroke="var(--chalk-dim)" stroke-width="1"/>
+            <line x1="4" y1="70" x2="10" y2="70" stroke="var(--chalk-dim)" stroke-width="1"/>
+            <line x1="4" y1="100" x2="10" y2="100" stroke="var(--chalk-dim)" stroke-width="1"/>
+            <path d="M10 148 L18 148 L14 162 Z" fill="none" stroke="var(--chalk-white)" stroke-width="1.4"/>
+            <circle cx="14" cy="172" r="2" fill="var(--chalk-teal)"/>
+            <line x1="14" y1="176" x2="14" y2="186" stroke="var(--chalk-teal)" stroke-width="1.2"/>
+          </svg>
+          <div class="apparatus-label">burette</div>
+        </div>
+
+        <div>
+          <svg width="110" height="130" viewBox="0 0 110 130">
+            <path d="M46 6 L46 42 L18 108 Q14 118 26 118 L84 118 Q96 118 92 108 L64 42 L64 6"
+                  fill="none" stroke="var(--chalk-white)" stroke-width="1.6"/>
+            <path d="M22 100 Q55 92 88 100 L84 108 Q55 116 26 108 Z" fill="var(--chalk-pink)" opacity="0.55" stroke="none"/>
+            <rect x="43" y="2" width="24" height="6" rx="1" fill="none" stroke="var(--chalk-white)" stroke-width="1.3"/>
+          </svg>
+          <div class="apparatus-label">conical flask</div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="question-panel">
+      <div class="q-label">step 3 of 6</div>
+      <div class="q-text">the solution just turned pale pink and holds for 30 seconds. what should you do?</div>
+      <div class="options">
+        <div class="opt correct selected">record the titre volume — this is the endpoint</div>
+        <div class="opt">add more NaOH, the colour isn't dark enough</div>
+        <div class="opt">rinse the flask and start over</div>
+        <div class="opt">swap to methyl orange indicator</div>
+      </div>
+      <div class="actions">
+        <span class="notebook-toggle">view notebook</span>
+        <span class="streak">streak: 5 &#9670;</span>
+        <button class="submit-btn">check</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>
