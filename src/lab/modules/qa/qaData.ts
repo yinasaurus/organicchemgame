@@ -66,12 +66,12 @@ export const CATION_PROFILES: CationProfile[] = [
     hint: 'Reddish-brown ppt with NaOH/NH₃; insoluble in excess.',
     answerId: 'Fe3+',
     withNaOH: {
-      few: { color: '#9a3412', label: 'brown ppt', texture: 'gelatinous' },
-      excess: { color: '#9a3412', label: 'brown ppt (insoluble)', texture: 'gelatinous' },
+      few: { color: '#9a3412', label: 'reddish-brown ppt', texture: 'gelatinous' },
+      excess: { color: '#9a3412', label: 'reddish-brown ppt (insoluble)', texture: 'gelatinous' },
     },
     withNH3: {
-      few: { color: '#9a3412', label: 'brown ppt', texture: 'gelatinous' },
-      excess: { color: '#9a3412', label: 'brown ppt (insoluble)', texture: 'gelatinous' },
+      few: { color: '#9a3412', label: 'reddish-brown ppt', texture: 'gelatinous' },
+      excess: { color: '#9a3412', label: 'reddish-brown ppt (insoluble)', texture: 'gelatinous' },
     },
   },
   {
@@ -141,7 +141,7 @@ export const QA_NOTES = [
   'Example: “white ppt, soluble in excess NaOH” (Al³⁺ / Zn²⁺).',
   'Cu²⁺: blue ppt; excess NH₃ → deep blue solution.',
   'Al³⁺ dissolves in excess NaOH but not excess NH₃; Zn²⁺ dissolves in both.',
-  'Fe²⁺ green ppt vs Fe³⁺ reddish-brown — both insoluble in excess.',
+  'Fe²⁺ green ppt vs Fe³⁺ reddish-brown ppt — both insoluble in excess.',
   'NH₄⁺: no ppt; warm with NaOH → NH₃ gas (damp red litmus → blue).',
 ]
 

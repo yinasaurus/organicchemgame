@@ -126,7 +126,7 @@ export function promptFor(q: ApparatusQuestion, level: 'n' | 'o' | 'a'): string 
   if (q.scale === 'burette') {
     if (level === 'n') return 'Look at the meniscus. What reading does the burette show?'
     if (level === 'a') return 'Record the burette reading to the appropriate precision.'
-    return 'Read the burette at the bottom of the meniscus.'
+    return 'Read the burette at the bottom of the meniscus (to 2 d.p.).'
   }
   if (q.scale === 'cylinder') {
     return level === 'n'

@@ -79,7 +79,9 @@ export function FeedbackToast() {
           </button>
           {hint && (
             <div className="mt-2 space-y-1 text-xs opacity-90">
-              <p>{hint.hint}</p>
+              <p>
+                <span className="font-semibold">AI tip:</span> {hint.hint}
+              </p>
               {hint.concept && <p className="opacity-80">{hint.concept}</p>}
             </div>
           )}

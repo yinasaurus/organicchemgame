@@ -19,6 +19,7 @@ export function ObservationCoach({ draftHint = '', context }: Props) {
     rewritten: string
     score: number
     tips: string[]
+    source: 'ai' | 'tip'
   } | null>(null)
   const [loading, setLoading] = useState(false)
   const [note, setNote] = useState<string | null>(null)
@@ -41,7 +42,7 @@ export function ObservationCoach({ draftHint = '', context }: Props) {
         studentObservation,
         context,
       })
-      setResult(r)
+      setResult({ ...r, source: 'ai' })
     } catch {
       setNote(
         'Tip: name the colour and what formed (ppt / solution / gas), then say if it dissolves in excess — e.g. “white ppt, soluble in excess NaOH”.',
@@ -85,6 +86,9 @@ export function ObservationCoach({ draftHint = '', context }: Props) {
             rewrite · clarity {result.score}/10
           </p>
           <p className="font-[family-name:var(--font-ui)] text-sm text-[var(--chalk-white)]">
+            <span className="font-semibold">
+              {result.source === 'ai' ? 'AI tip:' : 'Tip:'}
+            </span>{' '}
             {result.rewritten}
           </p>
           {result.tips.length > 0 && (

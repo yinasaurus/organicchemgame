@@ -197,7 +197,7 @@ export const useTitrationStore = create<TitrationState>((set, get) => ({
 
     const titreNum = Number.parseFloat(titreInput)
     const concNum = Number.parseFloat(concInput)
-    const titreOk = !Number.isNaN(titreNum) && Math.abs(titreNum - volumeAdded) < 0.4
+    const titreOk = !Number.isNaN(titreNum) && Math.abs(titreNum - volumeAdded) <= 0.1
     const concOk = !Number.isNaN(concNum) && Math.abs(concNum - EXPECTED_CONC) < 0.008
     const atEndpointOk = atEndpoint && !overshotFast
 

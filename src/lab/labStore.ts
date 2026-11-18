@@ -187,7 +187,7 @@ const labModuleSeeds: Array<Omit<LabModuleDef, 'level'>> = [
   {
     id: 'organic-fg',
     title: 'Organic Functional Group Tests',
-    blurb: "Tollens' / Fehling's, Br₂(aq), iodoform, acidified KMnO₄.",
+    blurb: "Tollens' / Fehling's, iodoform, acidified KMnO₄; Br₂(aq) decolourises (unsaturation test); Br₂ in CCl₄ for addition in synthesis.",
     levels: ['a'],
     status: 'soon',
     accent: 'from-[#c084fc] to-[#7c3aed]',

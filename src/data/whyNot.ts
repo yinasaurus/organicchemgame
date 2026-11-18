@@ -27,10 +27,9 @@ export const whyNot: Record<string, string> = {
   'alcohol::NaOH(aq), heat under reflux':
     'Aqueous NaOH does not convert alcohols this way — that reagent is for haloalkane substitution.',
   'alcohol::KOH / ethanol, heat':
-    'TODO: confirm whether ethanolic KOH is taught for alcohol dehydration vs conc. H₂SO₄ / Al₂O₃ in this syllabus set.',
+    'No reaction here — KOH / ethanol eliminates haloalkanes. Alcohols need conc. H₂SO₄ (~170 °C) or hot Al₂O₃ for dehydration.',
   'alcohol::NaBH₄': 'NaBH₄ reduces carbonyls. It does not reduce alcohols.',
-  'alcohol::HBr':
-    'TODO: HBr can form bromoalkanes from alcohols, but that path may not be wired in this game — use a mapped route.',
+  'alcohol::HBr': 'HBr on alcohols is not available for alcohols in this game.',
   'aldehyde::Na₂Cr₂O₇ / H⁺, heat and distill':
     'Distillation conditions keep the aldehyde from oxidizing further when making it from a primary alcohol — for aldehyde → acid use reflux oxidation.',
   'ketone::Na₂Cr₂O₇ / H⁺, heat under reflux':
@@ -44,7 +43,7 @@ export const whyNot: Record<string, string> = {
     'Acyl chlorides react directly with alcohols at room temperature — no acid-catalysed Fischer conditions needed.',
   'nitrile::NaBH₄': 'NaBH₄ cannot reduce nitriles. Use LiAlH₄ in dry ether (then H₃O⁺).',
   'arene::HBr': 'Benzene does not add HBr under normal conditions (would destroy aromaticity). Use electrophilic substitution (e.g. nitration).',
-  'ester::NaBH₄': 'TODO: confirm whether ester reduction with NaBH₄ is expected in this syllabus set (usually LiAlH₄ / not NaBH₄).',
+  'ester::NaBH₄': 'NaBH₄ is too weak for esters; reduction needs LiAlH₄ in dry ether.',
   'amide::NaBH₄': 'TODO: amide reduction is not typically NaBH₄ at A-level — check intended reagent.',
   'aminoAcid::Na₂Cr₂O₇ / H⁺, heat under reflux':
     'Do not oxidize amino acids with dichromate in this topic — focus on acid–base forms, esterification, and condensation.',

@@ -1107,7 +1107,7 @@ export function getWrongAnswerFeedback(compoundId: string, reagentLabel: string)
     return 'Alkenes do not undergo nucleophilic substitution with NaOH. Try electrophilic addition (e.g. HBr) or hydration.'
   }
   if (compound.functionalGroup === 'alkane' && !isUv) {
-    return 'Alkanes are unreactive toward polar reagents. Free-radical substitution needs Cl₂/Br₂ with UV light.'
+    return 'Alkanes are unreactive toward polar reagents. Free-radical substitution needs Br₂ / UV light.'
   }
   if (compound.functionalGroup === 'alkene' && isUv) {
     return 'UV + Br₂ on alkenes is not the standard H2 pathway taught here — use electrophilic addition (HBr or Br₂ in CCl₄) instead.'
