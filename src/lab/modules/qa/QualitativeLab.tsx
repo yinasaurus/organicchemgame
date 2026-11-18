@@ -16,9 +16,8 @@ import { NotebookPanel } from '../../NotebookPanel'
 import { HazardBadge } from '../../shared/HazardBadge'
 import { LabChrome } from '../../shared/LabChrome'
 import { ObservationCoach } from '../../shared/ObservationCoach'
-import { ObservationLog } from '../../shared/ObservationLog'
-import { TestTube } from '../../shared/TestTube'
 import { useLabStore } from '../../labStore'
+import { QA_TUBE_ID, TestTubeVessel, VesselObservationLog, useVesselStore } from '../../vessels'
 import { CATION_PROFILES, QA_NOTES, type BaseReagent, type CationId } from './qaData'
 import { useQaStore } from './qaStore'
 
@@ -83,7 +82,6 @@ export function QualitativeLab() {
   const notebookOpen = useLabStore((s) => s.notebookOpen)
   const setMascotMood = useLabStore((s) => s.setMascotMood)
 
-  const unknown = useQaStore((s) => s.unknown)
   const tube = useQaStore((s) => s.tube)
   const observations = useQaStore((s) => s.observations)
   const guess = useQaStore((s) => s.guess)
@@ -106,15 +104,19 @@ export function QualitativeLab() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  useEffect(() => {
+    useVesselStore.getState().ensureVessel({
+      id: QA_TUBE_ID,
+      kind: 'tube',
+      label: 'Unknown (aq)',
+      capacityMl: 10,
+      contents: [{ id: 'unknown', label: 'unknown', volumeMl: 5, color: 'rgba(200, 230, 245, 0.5)' }],
+      color: 'rgba(200, 230, 245, 0.5)',
+      temperatureC: 25,
+    })
+  }, [])
+
   const ppt = getPrecipitate()
-  const liquid =
-    ppt?.dissolved && ppt.color !== 'transparent'
-      ? ppt.color
-      : unknown.id === 'Cu2+'
-        ? 'rgba(147, 197, 253, 0.45)'
-        : unknown.id === 'Fe3+'
-          ? 'rgba(253, 186, 116, 0.35)'
-          : 'rgba(200, 230, 245, 0.5)'
 
   function onDragEnd(e: DragEndEvent) {
     setDragging(null)
@@ -203,13 +205,7 @@ export function QualitativeLab() {
                 </div>
               </div>
               <TubeDrop>
-                <TestTube
-                  label="unknown (aq)"
-                  liquidColor={liquid}
-                  precipitate={ppt}
-                  bubbling={tube.warmed && unknown.id === 'NH4+'}
-                  highlight={Boolean(dragging)}
-                />
+                <TestTubeVessel vesselId={QA_TUBE_ID} highlight={Boolean(dragging)} />
               </TubeDrop>
               <div className="max-w-xs text-center font-[family-name:var(--font-ui)] text-sm text-[var(--chalk-dim)]">
                 <p className="font-[family-name:var(--font-chalk)] text-[var(--chalk-teal)]">
@@ -217,11 +213,15 @@ export function QualitativeLab() {
                 </p>
                 <p className="mt-1 text-xs">
                   {tube.reagent ?? 'none'} · {tube.drops} drops
+                  {ppt ? ` · ${ppt.label}` : ''}
                 </p>
               </div>
             </div>
 
-            <ObservationLog entries={observations} />
+            <VesselObservationLog
+              title="observations"
+              emptyHint="add drops — notes fill in as you go."
+            />
 
             <ObservationCoach
               draftHint={observations.at(-1)?.observation ?? ''}

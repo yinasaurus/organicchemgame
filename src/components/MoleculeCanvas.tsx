@@ -198,7 +198,7 @@ function structuralFormula(id: string): string {
     case 'glycine-anion':
       return 'H₂N—CH₂—COO⁻'
     case 'glycine-ester':
-      return 'H₂N—CH₂—COO—CH₂CH₃'
+      return '⁺H₃N—CH₂—COO—CH₂CH₃ (HSO₄⁻ salt)'
     case 'glycylglycine':
       return 'H₂N—CH₂—CONH—CH₂—COOH'
     default:

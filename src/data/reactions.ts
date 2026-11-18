@@ -1,6 +1,7 @@
+import { COMPOUND_CARBONS } from './compoundCarbons'
 import type { Compound, Reaction } from './types'
 
-export const compounds: Record<string, Compound> = {
+const compoundSeeds: Record<string, Omit<Compound, 'carbons'>> = {
   ethane: {
     id: 'ethane',
     name: 'ethane',
@@ -28,6 +29,13 @@ export const compounds: Record<string, Compound> = {
     formula: 'CH₃CH=CH₂',
     functionalGroup: 'alkene',
     reactiveSite: 'c=c',
+  },
+  bromomethane: {
+    id: 'bromomethane',
+    name: 'bromomethane',
+    formula: 'CH₃Br',
+    functionalGroup: 'haloalkane',
+    reactiveSite: 'c-br',
   },
   bromoethane: {
     id: 'bromoethane',
@@ -159,10 +167,24 @@ export const compounds: Record<string, Compound> = {
     functionalGroup: 'nitrile',
     reactiveSite: 'cn',
   },
+  propanenitrile: {
+    id: 'propanenitrile',
+    name: 'propanenitrile',
+    formula: 'CH₃CH₂CN',
+    functionalGroup: 'nitrile',
+    reactiveSite: 'cn',
+  },
   ethanamine: {
     id: 'ethanamine',
     name: 'ethanamine',
     formula: 'CH₃CH₂NH₂',
+    functionalGroup: 'amine',
+    reactiveSite: 'nh2',
+  },
+  'propan-1-amine': {
+    id: 'propan-1-amine',
+    name: 'propan-1-amine',
+    formula: 'CH₃CH₂CH₂NH₂',
     functionalGroup: 'amine',
     reactiveSite: 'nh2',
   },
@@ -217,8 +239,8 @@ export const compounds: Record<string, Compound> = {
   },
   'glycine-ester': {
     id: 'glycine-ester',
-    name: 'ethyl aminoethanoate',
-    formula: 'H₂NCH₂COOCH₂CH₃',
+    name: 'ethyl aminoethanoate (ammonium salt)',
+    formula: '⁺H₃NCH₂COOCH₂CH₃ (as HSO₄⁻ salt)',
     functionalGroup: 'ester',
     reactiveSite: 'ester',
   },
@@ -289,6 +311,16 @@ export const compounds: Record<string, Compound> = {
   },
 }
 
+export const compounds: Record<string, Compound> = Object.fromEntries(
+  Object.entries(compoundSeeds).map(([id, c]) => {
+    const carbons = COMPOUND_CARBONS[id]
+    if (carbons === undefined) {
+      throw new Error(`Missing COMPOUND_CARBONS['${id}']`)
+    }
+    return [id, { ...c, carbons }]
+  }),
+)
+
 export const reagents = [
   { id: 'br2-uv', label: 'Br₂ / UV light', shortLabel: 'Br₂ / UV', category: 'radical halogenation', color: '#b45309' },
   { id: 'hbr', label: 'HBr', shortLabel: 'HBr', category: 'electrophilic addition (HX)', color: '#b45309' },
@@ -300,8 +332,8 @@ export const reagents = [
   { id: 'koh-ethanol', label: 'KOH / ethanol, heat', shortLabel: 'KOH / ethanol', category: 'base (ethanolic)', color: '#6366f1' },
   { id: 'kcn-ethanol', label: 'KCN / ethanol, heat under reflux', shortLabel: 'KCN / ethanol', category: 'nucleophile (CN⁻)', color: '#0f766e' },
   { id: 'nh3-ethanol', label: 'NH₃ (excess) / ethanol, heat in sealed tube', shortLabel: 'NH₃ / ethanol', category: 'nucleophile (NH₃)', color: '#0369a1' },
-  { id: 'cr2o7-distill', label: 'Na₂Cr₂O₇ / H⁺, heat and distill', shortLabel: 'Cr₂O₇²⁻/H⁺, distill', category: 'oxidizing agent (mild)', color: '#ea580c' },
-  { id: 'cr2o7-reflux', label: 'Na₂Cr₂O₇ / H⁺, heat under reflux', shortLabel: 'Cr₂O₇²⁻/H⁺, reflux', category: 'oxidizing agent (strong)', color: '#c2410c' },
+  { id: 'cr2o7-distill', label: 'Na₂Cr₂O₇ / H⁺, heat and distill', shortLabel: 'Cr₂O₇²⁻/H⁺, distill', category: 'oxidizing agent (distillation)', color: '#ea580c' },
+  { id: 'cr2o7-reflux', label: 'Na₂Cr₂O₇ / H⁺, heat under reflux', shortLabel: 'Cr₂O₇²⁻/H⁺, reflux', category: 'oxidizing agent (reflux)', color: '#c2410c' },
   { id: 'kmno4-reflux', label: 'KMnO₄ / H⁺, heat under reflux', shortLabel: 'KMnO₄ / H⁺, reflux', category: 'oxidizing agent (strong)', color: '#7c3aed' },
   { id: 'nabh4', label: 'NaBH₄', shortLabel: 'NaBH₄', category: 'reducing agent', color: '#059669' },
   { id: 'lialh4', label: 'LiAlH₄ in dry ether, then H₃O⁺', shortLabel: 'LiAlH₄', category: 'strong reducing agent', color: '#047857' },
@@ -368,7 +400,7 @@ export const reactions: Reaction[] = [
     conditions: 'room temperature',
     reactionType: 'electrophilic addition',
     animation: 'pipetteAdd',
-    mechanismNote: 'HBr adds across C=C; H attaches to the carbon that already has more H (Markovnikov).',
+    mechanismNote: 'HBr adds across the C=C of ethene. Both carbons are equivalent, so only one addition product (bromoethane) forms.',
     reagentCategory: 'electrophilic addition (HX)',
     topics: ['alkenes', 'halogenoalkanes'],
   },
@@ -413,10 +445,11 @@ export const reactions: Reaction[] = [
     from: 'ethene',
     to: 'ethanol',
     reagent: 'H₂O(g) / H₃PO₄, heat',
-    conditions: 'steam, H₃PO₄ catalyst, heat under pressure',
+    conditions: 'steam / H₃PO₄, high temperature and pressure (industrial)',
     reactionType: 'electrophilic addition (hydration)',
-    animation: 'reflux',
-    mechanismNote: 'Industrial hydration of ethene → ethanol.',
+    animation: 'none',
+    mechanismNote:
+      'Industrial hydration: ethene + steam over H₃PO₄ catalyst at high T and P → ethanol. Not a laboratory reflux.',
     reagentCategory: 'hydration',
     topics: ['alkenes', 'alcohols'],
   },
@@ -506,14 +539,28 @@ export const reactions: Reaction[] = [
     topics: ['halogenoalkanes', 'alkenes'],
   },
   {
-    id: 'bromoethane-nitrile',
-    from: 'bromoethane',
+    id: 'bromomethane-nitrile',
+    from: 'bromomethane',
     to: 'ethanenitrile',
     reagent: 'KCN / ethanol, heat under reflux',
     conditions: 'ethanolic KCN, heat under reflux',
     reactionType: 'nucleophilic substitution',
     animation: 'reflux',
-    mechanismNote: 'CN⁻ displaces Br⁻; carbon chain lengthens by one — useful for synthesis.',
+    mechanismNote:
+      'CN⁻ displaces Br⁻; CH₃Br → CH₃CN (ethanenitrile). Chain lengthens by one carbon (+1 C).',
+    reagentCategory: 'nucleophile (CN⁻)',
+    topics: ['halogenoalkanes', 'amines', 'mixed'],
+  },
+  {
+    id: 'bromoethane-nitrile',
+    from: 'bromoethane',
+    to: 'propanenitrile',
+    reagent: 'KCN / ethanol, heat under reflux',
+    conditions: 'ethanolic KCN, heat under reflux',
+    reactionType: 'nucleophilic substitution',
+    animation: 'reflux',
+    mechanismNote:
+      'CN⁻ displaces Br⁻; CH₃CH₂Br → CH₃CH₂CN (propanenitrile). Chain lengthens by one carbon (+1 C).',
     reagentCategory: 'nucleophile (CN⁻)',
     topics: ['halogenoalkanes', 'amines', 'mixed'],
   },
@@ -539,7 +586,7 @@ export const reactions: Reaction[] = [
     reactionType: 'oxidation',
     animation: 'oxidationColorChange',
     mechanismNote: 'Mild oxidation of primary alcohol → aldehyde; distill so ethanal escapes before further oxidation.',
-    reagentCategory: 'oxidizing agent (mild)',
+    reagentCategory: 'oxidizing agent (distillation)',
     topics: ['alcohols', 'carbonyls'],
   },
   {
@@ -551,7 +598,7 @@ export const reactions: Reaction[] = [
     reactionType: 'oxidation',
     animation: 'oxidationColorChange',
     mechanismNote: 'Complete oxidation of primary alcohol under reflux → carboxylic acid (orange Cr₂O₇²⁻ → green Cr³⁺).',
-    reagentCategory: 'oxidizing agent (strong)',
+    reagentCategory: 'oxidizing agent (reflux)',
     topics: ['alcohols', 'carboxylicAcids'],
   },
   {
@@ -575,7 +622,7 @@ export const reactions: Reaction[] = [
     reactionType: 'oxidation',
     animation: 'oxidationColorChange',
     mechanismNote: 'Aldehydes are readily oxidized further to carboxylic acids under reflux.',
-    reagentCategory: 'oxidizing agent (strong)',
+    reagentCategory: 'oxidizing agent (reflux)',
     topics: ['alcohols', 'carbonyls', 'carboxylicAcids'],
   },
   {
@@ -599,7 +646,7 @@ export const reactions: Reaction[] = [
     reactionType: 'oxidation',
     animation: 'oxidationColorChange',
     mechanismNote: 'Primary alcohol → aldehyde by distillation with acidified dichromate.',
-    reagentCategory: 'oxidizing agent (mild)',
+    reagentCategory: 'oxidizing agent (distillation)',
     topics: ['alcohols', 'carbonyls'],
   },
   {
@@ -611,7 +658,7 @@ export const reactions: Reaction[] = [
     reactionType: 'oxidation',
     animation: 'oxidationColorChange',
     mechanismNote: 'Primary alcohol oxidized completely under reflux → carboxylic acid.',
-    reagentCategory: 'oxidizing agent (strong)',
+    reagentCategory: 'oxidizing agent (reflux)',
     topics: ['alcohols', 'carboxylicAcids'],
   },
   {
@@ -623,7 +670,7 @@ export const reactions: Reaction[] = [
     reactionType: 'oxidation',
     animation: 'oxidationColorChange',
     mechanismNote: 'Propanal oxidized further to propanoic acid under reflux.',
-    reagentCategory: 'oxidizing agent (strong)',
+    reagentCategory: 'oxidizing agent (reflux)',
     topics: ['carbonyls', 'carboxylicAcids'],
   },
   {
@@ -635,7 +682,7 @@ export const reactions: Reaction[] = [
     reactionType: 'oxidation',
     animation: 'oxidationColorChange',
     mechanismNote: 'Secondary alcohol oxidizes to a ketone; ketones do not oxidize further under these conditions.',
-    reagentCategory: 'oxidizing agent (strong)',
+    reagentCategory: 'oxidizing agent (reflux)',
     topics: ['alcohols', 'carbonyls'],
   },
   {
@@ -748,6 +795,30 @@ export const reactions: Reaction[] = [
     topics: ['amines', 'mixed'],
   },
   {
+    id: 'propanenitrile-acid',
+    from: 'propanenitrile',
+    to: 'propanoic-acid',
+    reagent: 'H₂O / H⁺, heat under reflux',
+    conditions: 'acid hydrolysis, heat under reflux',
+    reactionType: 'hydrolysis',
+    animation: 'reflux',
+    mechanismNote: 'Propanenitrile hydrolyses under acid reflux → propanoic acid (+ NH₄⁺).',
+    reagentCategory: 'acid hydrolysis',
+    topics: ['carboxylicAcids', 'amines', 'mixed'],
+  },
+  {
+    id: 'propanenitrile-amine',
+    from: 'propanenitrile',
+    to: 'propan-1-amine',
+    reagent: 'LiAlH₄ in dry ether, then H₃O⁺',
+    conditions: 'dry ether, then dilute acid',
+    reactionType: 'reduction',
+    animation: 'reduction',
+    mechanismNote: 'LiAlH₄ reduces propanenitrile → propan-1-amine.',
+    reagentCategory: 'strong reducing agent',
+    topics: ['amines', 'mixed'],
+  },
+  {
     id: 'ester-acid',
     from: 'ethyl-ethanoate',
     to: 'ethanoic-acid',
@@ -793,7 +864,8 @@ export const reactions: Reaction[] = [
     conditions: 'heat with acid catalyst',
     reactionType: 'esterification',
     animation: 'esterify',
-    mechanismNote: 'Amino acid −COOH can be esterified; −NH₂ is protonated under acid conditions.',
+    mechanismNote:
+      'Under H₂SO₄ catalysis the −COOH is esterified and the −NH₂ is protonated → ethyl aminoethanoate as the ammonium (HSO₄⁻) salt. Free amine ester needs a later neutralisation step (not modelled here).',
     reagentCategory: 'esterification',
     topics: ['aminoAcids'],
   },
@@ -882,7 +954,7 @@ export const reactions: Reaction[] = [
     reactionType: 'oxidation',
     animation: 'oxidationColorChange',
     mechanismNote: 'Secondary alcohol → ketone; orange Cr₂O₇²⁻ → green Cr³⁺.',
-    reagentCategory: 'oxidizing agent (strong)',
+    reagentCategory: 'oxidizing agent (reflux)',
     topics: ['alcohols', 'carbonyls'],
   },
   {
@@ -906,7 +978,7 @@ export const reactions: Reaction[] = [
     reactionType: 'oxidation (partial)',
     animation: 'oxidationColorChange',
     mechanismNote: 'Primary alcohol → aldehyde if distilled; reflux would give acid.',
-    reagentCategory: 'oxidizing agent (mild)',
+    reagentCategory: 'oxidizing agent (distillation)',
     topics: ['alcohols', 'carbonyls'],
   },
   {
@@ -1018,7 +1090,7 @@ export function getWrongAnswerFeedback(compoundId: string, reagentLabel: string)
     return 'Alkanes are unreactive toward polar reagents. Free-radical substitution needs Cl₂/Br₂ with UV light.'
   }
   if (compound.functionalGroup === 'alkene' && isUv) {
-    return 'UV + Br₂ on alkenes is not the standard H2 pathway taught here — use electrophilic addition (HBr or Br₂(aq)) instead.'
+    return 'UV + Br₂ on alkenes is not the standard H2 pathway taught here — use electrophilic addition (HBr or Br₂ in CCl₄) instead.'
   }
   if (compound.functionalGroup === 'arene' && isHBr) {
     return 'Benzene does not add HBr under normal conditions (would destroy aromaticity). Use electrophilic substitution (e.g. nitration).'
@@ -1039,7 +1111,7 @@ export function getWrongAnswerFeedback(compoundId: string, reagentLabel: string)
     return 'NaBH₄ reduces carbonyls (aldehydes/ketones). It does not reduce alcohols or haloalkanes.'
   }
   if (isPCl5 && compound.functionalGroup !== 'carboxylicAcid') {
-    return 'In this game PCl₅ is used to convert carboxylic acids → acyl chlorides (steamy HCl). Your compound has no −COOH to replace.'
+    return 'In this game PCl₅ is only wired for carboxylic acids → acyl chlorides (steamy HCl). Alcohol → chloroalkane with PCl₅ is not available for alcohols in this game.'
   }
   if (isHBr && compound.functionalGroup === 'alcohol') {
     return 'HBr can convert alcohols to bromoalkanes, but that reagent path is not wired for this puzzle — try a different step toward the target.'

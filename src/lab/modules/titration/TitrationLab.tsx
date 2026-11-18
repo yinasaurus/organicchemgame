@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import {
   DndContext,
@@ -21,18 +21,22 @@ import {
   ApparatusLabel,
   ChalkBench,
   DashedShelf,
-  IconConicalFlask,
   StickyNote,
 } from '../../chalk'
 import { HazardBadge } from '../../shared/HazardBadge'
 import { LabChrome } from '../../shared/LabChrome'
-import { ObservationLog } from '../../shared/ObservationLog'
 import { useLabStore } from '../../labStore'
-import { flaskColor } from './titrationStore'
+import {
+  Flask,
+  TITRATION_FLASK_ID,
+  VesselObservationLog,
+  useVesselStore,
+} from '../../vessels'
 import {
   EXPECTED_CONC,
   TITRATION_QUESTION,
   TITRE_TARGET,
+  flaskColor,
   useTitrationStore,
 } from './titrationStore'
 
@@ -77,7 +81,21 @@ export function TitrationLab() {
     useSensor(TouchSensor, { activationConstraint: { delay: 120, tolerance: 8 } }),
   )
 
-  const liquid = flaskColor(phase, volumeAdded)
+  useEffect(() => {
+    const vs = useVesselStore.getState()
+    vs.ensureVessel({
+      id: TITRATION_FLASK_ID,
+      kind: 'flask',
+      label: 'Conical flask',
+      capacityMl: 100,
+      contents: [
+        { id: 'hcl', label: 'HCl(aq)', volumeMl: 25, color: 'rgba(240, 248, 255, 0.55)' },
+      ],
+      color: flaskColor('ready', 0),
+      temperatureC: 25,
+    })
+    vs.clearObservations()
+  }, [])
 
   function onDragEnd(e: DragEndEvent) {
     setDraggingId(null)
@@ -171,16 +189,19 @@ export function TitrationLab() {
               </div>
               <FlaskDropZone>
                 <div className="relative z-[1] flex flex-col items-center">
-                  <IconConicalFlask liquidColor={liquid} liquidOpacity={0.65} />
+                  <Flask vesselId={TITRATION_FLASK_ID} />
                   <ApparatusLabel>conical flask</ApparatusLabel>
                   <p className="mt-1 font-[family-name:var(--font-ui)] text-xs text-[var(--chalk-amber)]">
-                    {volumeAdded.toFixed(2)} cm³ · {phase}
+                    {volumeAdded.toFixed(2)} cm³ alkali · {phase}
                   </p>
                 </div>
               </FlaskDropZone>
             </ChalkBench>
 
-            <ObservationLog entries={observations} />
+            <VesselObservationLog
+              title="observations"
+              emptyHint="open the burette — drops and colour changes log here."
+            />
 
             <section className="chalk-panel p-4 sm:p-5">
               <p className="font-[family-name:var(--font-chalk)] text-[13px] text-[var(--chalk-coral)]">

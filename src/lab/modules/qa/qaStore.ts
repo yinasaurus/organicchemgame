@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { ObservationEntry } from '../../labStore'
+import { DROP_ML, QA_TUBE_ID, useVesselStore } from '../../vessels'
 import {
   CATION_PROFILES,
   pickRandomCation,
@@ -52,6 +53,42 @@ function pushObs(
   return [...list, { id: `qa-${obsCounter}`, action, observation, at: Date.now() }]
 }
 
+function syncQaVessel(opts: {
+  liquid: string
+  ppt: ReturnType<typeof precipitateFor>
+  volumeMl: number
+  bubbling?: boolean
+  gasLabel?: string
+}) {
+  const vs = useVesselStore.getState()
+  vs.ensureVessel({
+    id: QA_TUBE_ID,
+    kind: 'tube',
+    label: 'Unknown (aq)',
+    capacityMl: 10,
+    contents: [{ id: 'unknown', label: 'unknown', volumeMl: 5, color: opts.liquid }],
+    color: opts.liquid,
+    temperatureC: 25,
+  })
+  vs.replaceContents(
+    QA_TUBE_ID,
+    [{ id: 'unknown', label: 'unknown', volumeMl: Math.min(10, opts.volumeMl), color: opts.liquid }],
+    opts.liquid,
+  )
+  vs.setPrecipitate(QA_TUBE_ID, opts.ppt)
+  vs.setGas(
+    QA_TUBE_ID,
+    opts.bubbling ? { label: opts.gasLabel ?? 'gas', bubbling: true } : null,
+  )
+}
+
+function qaLiquidColor(unknown: CationProfile, ppt: ReturnType<typeof precipitateFor>): string {
+  if (ppt?.dissolved && ppt.color !== 'transparent') return ppt.color
+  if (unknown.id === 'Cu2+') return 'rgba(147, 197, 253, 0.45)'
+  if (unknown.id === 'Fe3+') return 'rgba(253, 186, 116, 0.35)'
+  return 'rgba(200, 230, 245, 0.5)'
+}
+
 export const useQaStore = create<QaState>((set, get) => ({
   unknown: pickRandomCation(),
   tube: freshTube(),
@@ -59,14 +96,34 @@ export const useQaStore = create<QaState>((set, get) => ({
   guess: null,
   feedback: null,
 
-  reset: () =>
+  reset: () => {
+    const unknown = pickRandomCation()
+    useVesselStore.getState().resetVessel(QA_TUBE_ID, {
+      kind: 'tube',
+      label: 'Unknown (aq)',
+      capacityMl: 10,
+      contents: [
+        {
+          id: 'unknown',
+          label: 'unknown',
+          volumeMl: 5,
+          color: qaLiquidColor(unknown, null),
+        },
+      ],
+      color: qaLiquidColor(unknown, null),
+      temperatureC: 25,
+      precipitate: null,
+      gas: null,
+    })
+    useVesselStore.getState().clearObservations()
     set({
-      unknown: pickRandomCation(),
+      unknown,
       tube: freshTube(),
       observations: [],
       guess: null,
       feedback: 'New unknown sample ready. Add NaOH or NH₃ dropwise, then excess.',
-    }),
+    })
+  },
 
   addDrops: (reagent, amount = 1) => {
     const { tube, unknown, observations } = get()
@@ -106,6 +163,14 @@ export const useQaStore = create<QaState>((set, get) => ({
       obs = pushObs(obs, `Added ${stageLabel} of ${reagent}(aq)`, observation)
     }
 
+    const liquid = qaLiquidColor(unknown, ppt)
+    const volumeMl = 5 + next.drops * DROP_ML
+    syncQaVessel({ liquid, ppt, volumeMl })
+    useVesselStore.getState().appendObservation(
+      `Added ${amount} drop(s) ${reagent}(aq) (${(amount * DROP_ML).toFixed(2)} mL)`,
+      observation,
+    )
+
     set({
       tube: next,
       observations: obs,
@@ -116,17 +181,34 @@ export const useQaStore = create<QaState>((set, get) => ({
   warmTube: () => {
     const { unknown, tube, observations } = get()
     if (unknown.id !== 'NH4+' || tube.reagent !== 'NaOH') {
+      const line = pushObs(
+        observations,
+        'Warmed the mixture gently',
+        'No distinctive ammonia smell / litmus change expected for this ion with this reagent.',
+      )
+      useVesselStore.getState().appendObservation(
+        'Warmed the mixture gently',
+        'No distinctive ammonia smell / litmus change expected for this ion with this reagent.',
+      )
       set({
-        observations: pushObs(
-          observations,
-          'Warmed the mixture gently',
-          'No distinctive ammonia smell / litmus change expected for this ion with this reagent.',
-        ),
+        observations: line,
         feedback: 'Warming didn’t reveal NH₃ — try another approach or ion.',
         tube: { ...tube, warmed: true },
       })
       return
     }
+    syncQaVessel({
+      liquid: qaLiquidColor(unknown, null),
+      ppt: null,
+      volumeMl: 5 + tube.drops * DROP_ML,
+      bubbling: true,
+      gasLabel: 'NH₃',
+    })
+    useVesselStore.getState().setTemperature(QA_TUBE_ID, 40)
+    useVesselStore.getState().appendObservation(
+      'Warmed with NaOH(aq)',
+      'Colourless gas evolved — turns damp red litmus blue (NH₃).',
+    )
     set({
       tube: { ...tube, warmed: true },
       observations: pushObs(

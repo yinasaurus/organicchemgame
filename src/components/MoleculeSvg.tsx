@@ -161,6 +161,23 @@ export function MoleculeSvg({ compoundId, highlightSite, className }: Props) {
         </svg>
       )
 
+    case 'bromomethane':
+      return (
+        <svg viewBox="0 0 140 70" className={className} aria-label="bromomethane">
+          <text x="20" y="40" fill={ink} fontSize="15" fontFamily="IBM Plex Sans, sans-serif" fontWeight="600">
+            CH₃
+          </text>
+          <g transform="translate(70,35)">
+            <Site active={hlCBr}>
+              <line x1="0" y1="0" x2="28" y2="0" stroke={hlCBr ? hl : ink} strokeWidth="2.5" />
+              <text x="32" y="5" fill={hlCBr ? hl : '#9a3412'} fontSize="16" fontFamily="IBM Plex Sans, sans-serif" fontWeight="700">
+                Br
+              </text>
+            </Site>
+          </g>
+        </svg>
+      )
+
     case 'bromoethane':
       return (
         <svg viewBox="0 0 160 80" className={className} aria-label="bromoethane">
@@ -387,12 +404,35 @@ export function MoleculeSvg({ compoundId, highlightSite, className }: Props) {
         </svg>
       )
 
+    case 'propanenitrile':
+      return (
+        <svg viewBox="0 0 180 70" className={className} aria-label="propanenitrile">
+          <polyline points="25,45 55,25 95,45" fill="none" stroke={ink} strokeWidth="2.5" />
+          <g transform="translate(95,45)">
+            <Site active={hlCn}>
+              <line x1="0" y1="0" x2="28" y2="0" stroke={hlCn ? hl : ink} strokeWidth="2.5" />
+              <line x1="0" y1="-4" x2="28" y2="-4" stroke={hlCn ? hl : ink} strokeWidth="1.5" />
+              <line x1="0" y1="4" x2="28" y2="4" stroke={hlCn ? hl : ink} strokeWidth="1.5" />
+              <text x="32" y="5" fill={hlCn ? hl : ink} fontSize="15" fontFamily="IBM Plex Sans, sans-serif" fontWeight="700">N</text>
+            </Site>
+          </g>
+        </svg>
+      )
+
     case 'ethanamine':
       return (
         <svg viewBox="0 0 160 70" className={className} aria-label="ethanamine">
           <line x1="30" y1="35" x2="70" y2="35" stroke={ink} strokeWidth="2.5" />
           <line x1="70" y1="35" x2="100" y2="35" stroke={ink} strokeWidth="2.5" />
           <text x="104" y="40" fill={hlNh2 ? hl : ink} fontSize="15" fontFamily="IBM Plex Sans, sans-serif" fontWeight="600">NH₂</text>
+        </svg>
+      )
+
+    case 'propan-1-amine':
+      return (
+        <svg viewBox="0 0 180 70" className={className} aria-label="propan-1-amine">
+          <polyline points="25,45 55,25 95,45 125,25" fill="none" stroke={ink} strokeWidth="2.5" />
+          <text x="128" y="30" fill={hlNh2 ? hl : ink} fontSize="15" fontFamily="IBM Plex Sans, sans-serif" fontWeight="600">NH₂</text>
         </svg>
       )
 
@@ -490,14 +530,14 @@ export function MoleculeSvg({ compoundId, highlightSite, className }: Props) {
 
     case 'glycine-ester':
       return (
-        <svg viewBox="0 0 220 80" className={className} aria-label="ethyl aminoethanoate">
-          <text x="4" y="42" fill={hlEster ? hl : ink} fontSize="13" fontFamily="IBM Plex Sans, sans-serif" fontWeight="600">H₂N</text>
-          <line x1="40" y1="38" x2="70" y2="38" stroke={ink} strokeWidth="2.5" />
-          <line x1="70" y1="38" x2="100" y2="38" stroke={hlEster ? hl : ink} strokeWidth="2.5" />
-          <line x1="100" y1="38" x2="118" y2="18" stroke={hlEster ? hl : ink} strokeWidth="2.5" />
-          <line x1="100" y1="38" x2="118" y2="26" stroke={hlEster ? hl : ink} strokeWidth="2.5" />
-          <text x="122" y="24" fill={hlEster ? hl : ink} fontSize="13" fontFamily="IBM Plex Sans, sans-serif" fontWeight="600">O</text>
-          <text x="100" y="64" fill={hlEster ? hl : ink} fontSize="12" fontFamily="IBM Plex Sans, sans-serif" fontWeight="600">OCH₂CH₃</text>
+        <svg viewBox="0 0 240 80" className={className} aria-label="ethyl aminoethanoate ammonium salt">
+          <text x="2" y="42" fill={hlEster ? hl : ink} fontSize="12" fontFamily="IBM Plex Sans, sans-serif" fontWeight="600">⁺H₃N</text>
+          <line x1="44" y1="38" x2="74" y2="38" stroke={ink} strokeWidth="2.5" />
+          <line x1="74" y1="38" x2="104" y2="38" stroke={hlEster ? hl : ink} strokeWidth="2.5" />
+          <line x1="104" y1="38" x2="122" y2="18" stroke={hlEster ? hl : ink} strokeWidth="2.5" />
+          <line x1="104" y1="38" x2="122" y2="26" stroke={hlEster ? hl : ink} strokeWidth="2.5" />
+          <text x="126" y="24" fill={hlEster ? hl : ink} fontSize="13" fontFamily="IBM Plex Sans, sans-serif" fontWeight="600">O</text>
+          <text x="104" y="64" fill={hlEster ? hl : ink} fontSize="12" fontFamily="IBM Plex Sans, sans-serif" fontWeight="600">OCH₂CH₃ · HSO₄⁻</text>
         </svg>
       )
 

@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import type { ObservationEntry } from '../../labStore'
+import { TITRATION_FLASK_ID, useVesselStore, quantizeMl } from '../../vessels'
 
 export type TitrationPhase = 'ready' | 'titrating' | 'near' | 'endpoint' | 'overshot'
 
@@ -61,6 +62,32 @@ function note(list: ObservationEntry[], action: string, observation: string) {
   return [...list, { id: `tit-${obsN}`, action, observation, at: Date.now() }]
 }
 
+function syncTitrationVessel(volumeAdded: number, phase: TitrationPhase) {
+  const vs = useVesselStore.getState()
+  vs.ensureVessel({
+    id: TITRATION_FLASK_ID,
+    kind: 'flask',
+    label: 'Conical flask',
+    capacityMl: 100,
+    contents: [
+      { id: 'hcl', label: 'HCl(aq)', volumeMl: 25, color: 'rgba(240, 248, 255, 0.55)' },
+    ],
+    color: flaskColor('ready', 0),
+    temperatureC: 25,
+  })
+  const alkaliMl = quantizeMl(volumeAdded)
+  vs.replaceContents(
+    TITRATION_FLASK_ID,
+    [
+      { id: 'hcl', label: 'HCl(aq)', volumeMl: 25, color: 'rgba(240, 248, 255, 0.55)' },
+      ...(alkaliMl > 0
+        ? [{ id: 'naoh', label: 'NaOH(aq)', volumeMl: alkaliMl, color: flaskColor(phase, volumeAdded) }]
+        : []),
+    ],
+    flaskColor(phase, volumeAdded),
+  )
+}
+
 export const useTitrationStore = create<TitrationState>((set, get) => ({
   volumeAdded: 0,
   phase: 'ready',
@@ -72,7 +99,18 @@ export const useTitrationStore = create<TitrationState>((set, get) => ({
   titreInput: '',
   concInput: '',
 
-  reset: () =>
+  reset: () => {
+    useVesselStore.getState().resetVessel(TITRATION_FLASK_ID, {
+      kind: 'flask',
+      label: 'Conical flask',
+      capacityMl: 100,
+      contents: [
+        { id: 'hcl', label: 'HCl(aq)', volumeMl: 25, color: 'rgba(240, 248, 255, 0.55)' },
+      ],
+      color: flaskColor('ready', 0),
+      temperatureC: 25,
+    })
+    useVesselStore.getState().clearObservations()
     set({
       volumeAdded: 0,
       phase: 'ready',
@@ -83,11 +121,13 @@ export const useTitrationStore = create<TitrationState>((set, get) => ({
       observations: [],
       titreInput: '',
       concInput: '',
-    }),
+    })
+  },
 
-  addDrop: (amount = 0.15) => {
+  addDrop: (amount = 0.05) => {
+    const step = quantizeMl(amount)
     const prev = get().volumeAdded
-    const volumeAdded = Math.min(40, prev + amount)
+    const volumeAdded = Math.min(40, quantizeMl(prev + step))
     const phase = phaseFor(volumeAdded)
     const prevPhase = get().phase
     let observations = get().observations
@@ -101,10 +141,12 @@ export const useTitrationStore = create<TitrationState>((set, get) => ({
       observations = note(observations, 'Opened tap wide near endpoint', 'Deep pink — overshot risk.')
     }
 
+    const ves = useVesselStore.getState()
     if (prevPhase !== phase) {
       if (phase === 'near') {
         observations = note(observations, 'Approaching endpoint', 'Faint pink flashes — slow to dropwise.')
         feedback = 'Getting close… drip slowly now.'
+        ves.appendObservation('Approaching endpoint', 'Faint pink flashes — slow to dropwise.')
       } else if (phase === 'endpoint') {
         observations = note(
           observations,
@@ -112,11 +154,17 @@ export const useTitrationStore = create<TitrationState>((set, get) => ({
           'Lasting pale pink — endpoint reached.',
         )
         feedback = 'Soft pink lasting — nice endpoint! Record the titre.'
+        ves.appendObservation(
+          `Stopped around ${volumeAdded.toFixed(2)} cm³`,
+          'Lasting pale pink — endpoint reached.',
+        )
       } else if (phase === 'overshot') {
         observations = note(observations, 'Continued past endpoint', 'Deep pink — titre is high.')
         feedback = 'Deep pink = past the endpoint. Note it, or reset and go slower.'
+        ves.appendObservation('Continued past endpoint', 'Deep pink — titre is high.')
       } else if (phase === 'titrating' && prevPhase === 'ready') {
         observations = note(observations, 'Started adding NaOH', 'Solution still colourless.')
+        ves.appendObservation('Started adding NaOH', 'Solution still colourless.')
       }
     }
 
@@ -128,6 +176,13 @@ export const useTitrationStore = create<TitrationState>((set, get) => ({
       observations,
       feedback,
     })
+    syncTitrationVessel(volumeAdded, phase)
+    if (step > 0) {
+      ves.appendObservation(
+        `Added ${step.toFixed(2)} mL NaOH from burette`,
+        `Alkali added: ${volumeAdded.toFixed(2)} mL · phase: ${phase}.`,
+      )
+    }
   },
 
   selectAnswer: (selectedAnswer) => set({ selectedAnswer }),

@@ -82,10 +82,10 @@ export const APPARATUS_BANK: ApparatusQuestion[] = [
     scale: 'burette',
     answer: 23.4,
     markerFraction: (23.4 - 20) / 10, // show window 20–30
-    prompt: 'Read the burette at the bottom of the meniscus.',
-    hint: 'Read the bottom of the meniscus at eye level. Burette readings increase downwards.',
+    prompt: 'Read the burette at the bottom of the meniscus (to 2 decimal places).',
+    hint: 'Read the bottom of the meniscus at eye level. Record to 2 d.p. (e.g. 23.40 cm³). Burette readings increase downwards.',
     unit: 'cm³',
-    decimals: 1,
+    decimals: 2,
     min: 20,
     max: 30,
   },

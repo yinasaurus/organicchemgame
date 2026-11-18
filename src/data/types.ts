@@ -46,10 +46,14 @@ export type Difficulty = 'easy' | 'medium' | 'hard'
 /** forward = classic start→target; reverse = decompose complex→simple; stepLimit = finish within maxMoves */
 export type PuzzleKind = 'forward' | 'reverse' | 'stepLimit'
 
+export type ExamLevelTag = 'n' | 'o' | 'a'
+
 export interface Compound {
   id: string
   name: string
   formula: string
+  /** Explicit carbon count for validation (CN⁻ +1 C, etc.) */
+  carbons: number
   functionalGroup: FunctionalGroup
   alcoholClass?: AlcoholClass
   reactiveSite?: string
@@ -66,6 +70,11 @@ export interface Reaction {
   mechanismNote: string
   reagentCategory: string
   topics: TopicId[]
+  /**
+   * Documented change in carbon count (product − reactant).
+   * If omitted, validators infer: KCN/CN → +1, otherwise 0.
+   */
+  carbonDelta?: number
 }
 
 export interface Puzzle {
@@ -78,6 +87,8 @@ export interface Puzzle {
   description: string
   difficulty: Difficulty
   kind: PuzzleKind
+  /** N / O / A syllabus level tags (required for CI validation) */
+  levels?: ExamLevelTag[]
   /** Seconds for exam mode; ignored in practice */
   examSeconds?: number
   /** Hard cap on moves (stepLimit puzzles). Fail if exceeded. */

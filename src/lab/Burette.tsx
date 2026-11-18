@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
+import { DROP_ML, quantizeMl, useDropwise } from './vessels'
 
 type Props = {
   volumeAdded: number
@@ -7,37 +8,24 @@ type Props = {
   disabled?: boolean
 }
 
-/** Interactive chalk-line burette — hold/drag tap to drip */
+/** Interactive chalk-line burette — tap = 0.05 mL, hold = stream */
 export function Burette({ volumeAdded, onAddDrop, disabled }: Props) {
   const reduce = useReducedMotion()
   const [open, setOpen] = useState(0)
-  const [dripping, setDripping] = useState(false)
   const rateRef = useRef(0.35)
   const onAddDropRef = useRef(onAddDrop)
   onAddDropRef.current = onAddDrop
 
-  useEffect(() => {
-    if (!dripping || disabled) return
-    const id = window.setInterval(() => {
-      const amount = 0.08 + rateRef.current * 0.22
-      onAddDropRef.current(amount)
-    }, reduce ? 220 : 110)
-    return () => window.clearInterval(id)
-  }, [dripping, disabled, reduce])
+  const { streaming, dropHandlers, addOneDrop } = useDropwise({
+    disabled,
+    streamIntervalMs: reduce ? 200 : 110,
+    onDrop: (amount) => {
+      const mult = rateRef.current > 0.7 ? 2 : 1
+      onAddDropRef.current(quantizeMl(amount * mult))
+    },
+  })
 
   const reading = Math.max(0, 50 - volumeAdded)
-
-  function begin(rate: number) {
-    if (disabled) return
-    rateRef.current = rate
-    setOpen(rate)
-    setDripping(true)
-  }
-
-  function end() {
-    setDripping(false)
-    setOpen(0)
-  }
 
   return (
     <div className="relative flex flex-col items-center select-none">
@@ -87,7 +75,7 @@ export function Burette({ volumeAdded, onAddDrop, disabled }: Props) {
             stroke="var(--chalk-white)"
             strokeWidth="1.4"
           />
-          {dripping && !reduce && (
+          {streaming && !reduce && (
             <motion.circle
               cx="14"
               r="2.2"
@@ -104,20 +92,17 @@ export function Burette({ volumeAdded, onAddDrop, disabled }: Props) {
           disabled={disabled}
           className="absolute left-1/2 top-[55%] flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full border-2 border-[var(--chalk-coral)] bg-transparent disabled:opacity-40"
           style={{ touchAction: 'none' }}
-          aria-label="Burette tap — press and hold or drag down to drip"
+          aria-label={`Burette tap — tap for ${DROP_ML} mL, hold for stream`}
           drag={!disabled ? 'y' : false}
           dragConstraints={{ top: 0, bottom: 36 }}
           dragElastic={0.05}
-          onPointerDown={() => begin(0.35)}
-          onPointerUp={end}
-          onPointerCancel={end}
+          {...dropHandlers}
           onDrag={(_, info) => {
             const rate = Math.min(1, Math.max(0.2, info.offset.y / 36))
             rateRef.current = rate
             setOpen(rate)
-            setDripping(true)
           }}
-          onDragEnd={end}
+          onDragEnd={() => setOpen(0)}
           whileTap={{ scale: 0.95 }}
         >
           <span className="font-[family-name:var(--font-chalk)] text-sm text-[var(--chalk-coral)]">
@@ -129,13 +114,23 @@ export function Burette({ volumeAdded, onAddDrop, disabled }: Props) {
       <p className="mt-1 font-[family-name:var(--font-ui)] text-xs text-[var(--chalk-amber)]">
         {reading.toFixed(2)} cm³
       </p>
-      <p className="max-w-[8rem] text-center font-[family-name:var(--font-ui)] text-[10px] text-[var(--chalk-dim)]">
-        {dripping
-          ? open > 0.7
-            ? 'wide open — slow near end!'
-            : 'dripping…'
-          : 'hold / drag coral tap'}
-      </p>
+      <div className="mt-1 flex flex-col items-center gap-1">
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={addOneDrop}
+          className="chalk-btn-ghost text-[11px]"
+        >
+          +1 drop ({DROP_ML.toFixed(2)} mL)
+        </button>
+        <p className="max-w-[9rem] text-center font-[family-name:var(--font-ui)] text-[10px] text-[var(--chalk-dim)]">
+          {streaming
+            ? open > 0.7
+              ? 'wide stream — slow near end!'
+              : 'streaming…'
+            : 'tap = drop · hold = stream'}
+        </p>
+      </div>
     </div>
   )
 }
