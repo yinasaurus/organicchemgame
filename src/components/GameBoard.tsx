@@ -11,6 +11,8 @@ import {
 import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core'
 import { getCompound, reagents } from '../data/reactions'
 import { topicTips } from '../data/topicTips'
+import { buildReportErrorUrl } from '../lib/reportError'
+import { syncHashFromUi } from '../routing/useHashRoutes'
 import { useGameStore } from '../state/gameStore'
 import { ExamTimer } from './ExamTimer'
 import { FeedbackToast } from './FeedbackToast'
@@ -92,8 +94,11 @@ export function GameBoard() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={leavePuzzle}
-              className="text-sm font-medium text-[var(--accent)]"
+              onClick={() => {
+                leavePuzzle()
+                syncHashFromUi({ name: 'organic' })
+              }}
+              className="min-h-11 text-sm font-medium text-[var(--accent)]"
             >
               ← Exit
             </button>
@@ -105,12 +110,22 @@ export function GameBoard() {
                 {kindLabel}
                 {diffLabel}
                 {' · '}
+                Level {puzzle.level}
+                {' · '}
                 Optimal: {puzzle.optimalMoves} step{puzzle.optimalMoves === 1 ? '' : 's'}
                 {puzzle.maxMoves != null ? ` · limit ${puzzle.maxMoves}` : ''}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-3 font-[family-name:var(--font-mono)] text-xs text-[var(--ink-muted)] sm:text-sm">
+          <div className="flex flex-wrap items-center gap-3 font-[family-name:var(--font-mono)] text-xs text-[var(--ink-muted)] sm:text-sm">
+            <a
+              href={buildReportErrorUrl(puzzle, { currentCompoundId: currentId })}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center text-xs font-medium text-[var(--ink-muted)] underline-offset-2 hover:text-[var(--accent)] hover:underline"
+            >
+              Report an error
+            </a>
             <ExamTimer />
             <span>
               Moves <strong className="text-[var(--ink)]">{moves}</strong>

@@ -44,35 +44,6 @@ function isOnShortestPath(currentId: string, nextId: string, targetId: string): 
   return before === after + 1
 }
 
-function detourFeedback(match: Reaction, _currentId: string, targetId: string): string {
-  const target = compounds[targetId]
-  const product = compounds[match.to]
-
-  if (
-    match.reagent.includes('KOH') &&
-    match.reagent.includes('ethanol') &&
-    (target?.functionalGroup === 'alcohol' ||
-      target?.functionalGroup === 'aldehyde' ||
-      target?.functionalGroup === 'carboxylicAcid')
-  ) {
-    return 'Ethanolic KOH eliminates to an alkene — that leaves the shortest route to an alcohol/carbonyl/acid. Use NaOH(aq), heat under reflux for substitution instead.'
-  }
-
-  if (
-    match.reagent.includes('NaOH(aq)') &&
-    match.reagent.includes('reflux') &&
-    target?.functionalGroup === 'alkene'
-  ) {
-    return 'Aqueous NaOH gives substitution (→ alcohol), not the alkene. For elimination use KOH / ethanol, heat.'
-  }
-
-  if (match.reactionType === 'acid-base' && target?.functionalGroup === 'aminoAcid') {
-    return `${match.reagent} does change the amino acid form (→ ${product?.name ?? 'another form'}), but that is not the shortest step toward the target. Pick the reagent that goes directly to the required form.`
-  }
-
-  return `${match.reagent} does work on this compound (→ ${product?.name ?? 'a product'}), but it is not on a shortest route to ${target?.name ?? 'the target'}. Choose a more direct step.`
-}
-
 function deadEndFeedback(match: Reaction): string {
   if (match.reagent.includes('KOH') && match.reagent.includes('ethanol')) {
     return 'Ethanolic KOH causes elimination (→ alkene). Aqueous NaOH gives substitution (→ alcohol). That alkene cannot reach your target from here.'
@@ -135,10 +106,14 @@ export function validateReagentStep(
   }
 
   if (!isOnShortestPath(currentId, match.to, targetId)) {
+    const shortestFromHere = shortestPathLength(currentId, targetId)
+    const via = remaining + 1
     return {
-      correct: false,
-      message: detourFeedback(match, currentId, targetId),
+      correct: true,
+      suboptimal: true,
+      message: `Valid step (→ ${compounds[match.to]?.name ?? match.to}) — longer than the shortest route from here (${Number.isFinite(shortestFromHere) ? shortestFromHere : '?'} step(s); this path needs about ${via} more including this move). ${match.mechanismNote}`,
       reaction: match,
+      nextCompoundId: match.to,
     }
   }
 

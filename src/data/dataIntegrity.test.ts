@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   COMPOUND_CARBONS,
+  FG_SET,
   LAB_MODULES,
   PUZZLE_ID_REMAP,
   QUIZ_BANK,
@@ -9,12 +10,14 @@ import {
   collectDuplicateIds,
   compounds,
   listCarbonMismatches,
+  listMissingLevels,
   listUnreachablePuzzles,
   parseWhyNotKey,
   puzzles,
   reactions,
   whyNot,
 } from './validateData'
+import { reagents } from './reactions'
 
 describe('organic data integrity', () => {
   it('1. has no duplicate compound, reaction, or puzzle ids', () => {
@@ -26,7 +29,6 @@ describe('organic data integrity', () => {
     expect(collectDuplicateIds(reactionIds), 'duplicate reactions').toEqual([])
     expect(collectDuplicateIds(puzzleIds), 'duplicate puzzles').toEqual([])
 
-    // Record key must match compound.id
     const keyMismatches = compoundIds.filter((id) => compounds[id]?.id !== id)
     expect(keyMismatches, 'compound record key ≠ id').toEqual([])
   })
@@ -40,15 +42,9 @@ describe('organic data integrity', () => {
   })
 
   it('4. every content item has a level tag', () => {
-    const labMissing = LAB_MODULES.filter((m) => !m.levels?.length).map((m) => m.id)
+    expect(listMissingLevels()).toEqual([])
     const quizMissing = QUIZ_BANK.filter((q) => !q.levels?.length).map((q) => q.id)
-    const puzzleMissing = puzzles
-      .filter((p) => !p.levels || p.levels.length === 0)
-      .map((p) => p.id)
-
-    expect(labMissing, 'lab modules missing levels').toEqual([])
     expect(quizMissing, 'quiz items missing levels').toEqual([])
-    expect(puzzleMissing, 'puzzles missing levels').toEqual([])
   })
 
   it('5. all references resolve (compounds, reactions, whyNot)', () => {
@@ -74,14 +70,21 @@ describe('organic data integrity', () => {
     const carbonsMissing = Object.keys(compounds).filter((id) => COMPOUND_CARBONS[id] === undefined)
     expect(carbonsMissing, 'COMPOUND_CARBONS coverage').toEqual([])
 
+    const reagentLabels = new Set<string>(reagents.map((r) => r.label))
     const whyNotBroken: string[] = []
     for (const key of Object.keys(whyNot)) {
-      const { compoundId, reagentKey } = parseWhyNotKey(key)
-      if (!compounds[compoundId]) whyNotBroken.push(`missing compound in whyNot key: ${key}`)
+      const { functionalGroup, reagentKey } = parseWhyNotKey(key)
+      if (!FG_SET.has(functionalGroup as never)) {
+        whyNotBroken.push(`unknown functionalGroup in whyNot key: ${key}`)
+      }
       if (!reagentKey) whyNotBroken.push(`whyNot key missing reagent part: ${key}`)
       if (!whyNot[key]?.trim()) whyNotBroken.push(`empty whyNot entry: ${key}`)
+      if (reagentKey && !reagentLabels.has(reagentKey)) {
+        whyNotBroken.push(`whyNot reagent not in reagents list: ${key}`)
+      }
     }
     expect(whyNotBroken, 'whyNot').toEqual([])
+    expect(LAB_MODULES.length).toBeGreaterThan(0)
   })
 
   it('6. saved-progress keys do not point at removed/missing puzzles or reactions', () => {

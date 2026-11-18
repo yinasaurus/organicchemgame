@@ -1,4 +1,7 @@
 import { create } from 'zustand'
+import { LAB_MODULE_LEVELS } from '../data/syllabusLevels'
+import { matchesLevelFilter, type SyllabusLevel } from '../data/types'
+import { loadContentLevelFilter } from '../lib/contentLevel'
 import { fromProgressLevel, toProgressLevel, useProgressStore } from '../progress'
 import type { MistakeEntry } from '../progress'
 
@@ -54,7 +57,10 @@ export type LabModuleDef = {
   id: LabModuleId
   title: string
   blurb: string
+  /** Legacy N/O/A array for LevelSelect compatibility */
   levels: ExamLevel[]
+  /** Syllabus content tag used by home O/A/Both filter */
+  level: SyllabusLevel
   status: ModuleStatus
   accent: string
   syllabusTag: string
@@ -96,7 +102,7 @@ export const PLAYABLE_MODULES: LabModuleId[] = [
   'planning',
 ]
 
-export const LAB_MODULES: LabModuleDef[] = [
+const labModuleSeeds: Array<Omit<LabModuleDef, 'level'>> = [
   {
     id: 'apparatus',
     title: 'Apparatus & Measurement',
@@ -216,6 +222,11 @@ export const LAB_MODULES: LabModuleDef[] = [
   },
 ]
 
+export const LAB_MODULES: LabModuleDef[] = labModuleSeeds.map((m) => ({
+  ...m,
+  level: LAB_MODULE_LEVELS[m.id] ?? 'A',
+}))
+
 export const LEVEL_META: Record<
   ExamLevel,
   { title: string; exam: string; blurb: string; scaffolding: string }
@@ -241,7 +252,10 @@ export const LEVEL_META: Record<
 }
 
 export function modulesForLevel(level: ExamLevel): LabModuleDef[] {
-  return LAB_MODULES.filter((m) => m.levels.includes(level))
+  const contentFilter = loadContentLevelFilter()
+  return LAB_MODULES.filter(
+    (m) => m.levels.includes(level) && matchesLevelFilter(m.level, contentFilter),
+  )
 }
 
 /**

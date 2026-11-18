@@ -10,7 +10,27 @@ import {
 import { LAB_MODULES } from '../lab/labStore'
 import { QUIZ_BANK } from '../lab/challenge/quizBank'
 import { shortestPathLength, findReactionsFrom } from '../lib/pathValidation'
-import type { Reaction } from './types'
+import type { FunctionalGroup, Reaction, SyllabusLevel } from './types'
+
+const FG_SET = new Set<FunctionalGroup>([
+  'alkane',
+  'alkene',
+  'haloalkane',
+  'alcohol',
+  'aldehyde',
+  'ketone',
+  'carboxylicAcid',
+  'acylChloride',
+  'ester',
+  'amine',
+  'nitrile',
+  'arene',
+  'amide',
+  'diol',
+  'aminoAcid',
+])
+
+const LEVEL_SET = new Set<SyllabusLevel>(['O', 'A', 'both'])
 
 /** Documented ΔC: explicit carbonDelta, else KCN/CN → +1, else 0 */
 export function documentedCarbonDelta(r: Reaction): number {
@@ -29,7 +49,6 @@ export function collectDuplicateIds(ids: string[]): string[] {
   return [...dupes].sort()
 }
 
-/** BFS using only allowedReactionIds when provided */
 export function pathLengthConstrained(
   startId: string,
   targetId: string,
@@ -76,6 +95,23 @@ export function listCarbonMismatches(): string[] {
   return out
 }
 
+export function listMissingLevels(): string[] {
+  const out: string[] = []
+  for (const [id, c] of Object.entries(compounds)) {
+    if (!LEVEL_SET.has(c.level)) out.push(`compound:${id}`)
+  }
+  for (const r of reactions) {
+    if (!LEVEL_SET.has(r.level)) out.push(`reaction:${r.id}`)
+  }
+  for (const p of puzzles) {
+    if (!LEVEL_SET.has(p.level)) out.push(`puzzle:${p.id}`)
+  }
+  for (const m of LAB_MODULES) {
+    if (!LEVEL_SET.has(m.level)) out.push(`lab:${m.id}`)
+  }
+  return out
+}
+
 export {
   compounds,
   reactions,
@@ -83,6 +119,7 @@ export {
   COMPOUND_CARBONS,
   whyNot,
   parseWhyNotKey,
+  FG_SET,
   LAB_MODULES,
   QUIZ_BANK,
   SAMPLE_SAVED_PROGRESS,

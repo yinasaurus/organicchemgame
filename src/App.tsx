@@ -1,3 +1,4 @@
+import { AboutPage } from './components/AboutPage'
 import { GameBoard } from './components/GameBoard'
 import { HowToPlay } from './components/HowToPlay'
 import { PuzzleSelect } from './components/PuzzleSelect'
@@ -16,6 +17,7 @@ import { RandomTestLab } from './lab/challenge/RandomTestLab'
 import { ResultsScreen } from './lab/shared/ResultsScreen'
 import { PLAYABLE_MODULES, useLabStore, type LabModuleId } from './lab/labStore'
 import { useProgress } from './progress'
+import { syncHashFromUi, useHashRoutes } from './routing/useHashRoutes'
 import { useGameStore } from './state/gameStore'
 
 function OrganicApp() {
@@ -46,8 +48,9 @@ function OrganicApp() {
           onClick={() => {
             useGameStore.getState().resetToTopics()
             goHome()
+            syncHashFromUi({ name: 'home' })
           }}
-          className="text-sm font-semibold text-[var(--accent)]"
+          className="min-h-11 text-sm font-semibold text-[var(--accent)]"
         >
           ← Chem Buddy home
         </button>
@@ -76,8 +79,10 @@ function LabApp() {
 }
 
 export default function App() {
+  const route = useHashRoutes()
   const track = useLabStore((s) => s.track)
 
+  if (route.name === 'about') return <AboutPage />
   if (track === 'home') return <HomeHub />
   if (track === 'organic') return <OrganicApp />
   return <LabApp />

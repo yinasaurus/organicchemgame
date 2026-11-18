@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 import { getCompound } from '../data/reactions'
 import { topicTips } from '../data/topicTips'
 import type { Difficulty, PuzzleKind, TopicId } from '../data/types'
+import { matchesLevelFilter } from '../data/types'
+import { loadContentLevelFilter } from '../lib/contentLevel'
 import { listPuzzlesForTopic, useGameStore } from '../state/gameStore'
 
 const titles: Record<string, string> = {
@@ -41,14 +43,17 @@ export function PuzzleSelect() {
   const [diffFilter, setDiffFilter] = useState<Difficulty | 'all'>('all')
   const [kindFilter, setKindFilter] = useState<PuzzleKind | 'all'>('all')
 
+  const levelFilter = loadContentLevelFilter()
+
   const puzzles = useMemo(
     () =>
       all.filter((p) => {
+        if (!matchesLevelFilter(p.level, levelFilter)) return false
         if (diffFilter !== 'all' && p.difficulty !== diffFilter) return false
         if (kindFilter !== 'all' && p.kind !== kindFilter) return false
         return true
       }),
-    [all, diffFilter, kindFilter],
+    [all, diffFilter, kindFilter, levelFilter],
   )
 
   return (

@@ -1,11 +1,38 @@
+import { useState } from 'react'
 import { motion } from 'framer-motion'
+import type { ContentLevelFilter, TopicId } from '../data/types'
+import { loadContentLevelFilter, saveContentLevelFilter } from '../lib/contentLevel'
+import { getWeakTopics } from '../lib/topicStats'
 import { useProgress } from '../progress'
 import { ChalkboardShell, StickyNote, XpPill } from '../lab/chalk'
 import { useLabStore } from '../lab/labStore'
+import { syncHashFromUi } from '../routing/useHashRoutes'
+
+const TOPIC_LABELS: Record<TopicId, string> = {
+  alkanes: 'Alkanes',
+  alkenes: 'Alkenes',
+  halogenoalkanes: 'Halogenoalkanes',
+  alcohols: 'Alcohols',
+  carbonyls: 'Carbonyls',
+  carboxylicAcids: 'Carboxylic acids',
+  arenes: 'Arenes',
+  amines: 'Amines & nitriles',
+  aminoAcids: 'Amino acids',
+  mixed: 'Mixed routes',
+}
+
+const ALL_TOPICS = Object.keys(TOPIC_LABELS) as TopicId[]
 
 export function HomeHub() {
   const setTrack = useLabStore((s) => s.setTrack)
   const { xp, streak } = useProgress()
+  const [filter, setFilter] = useState<ContentLevelFilter>(() => loadContentLevelFilter())
+  const weak = getWeakTopics(ALL_TOPICS)
+
+  function chooseFilter(next: ContentLevelFilter) {
+    setFilter(next)
+    saveContentLevelFilter(next)
+  }
 
   return (
     <ChalkboardShell mood="general">
@@ -29,16 +56,66 @@ export function HomeHub() {
             <span className="font-[family-name:var(--font-chalk)] text-sm text-[var(--chalk-pink)]">
               streak: {streak} ◆
             </span>
+            <button
+              type="button"
+              onClick={() => {
+                syncHashFromUi({ name: 'about' })
+                window.location.hash = '#/about'
+              }}
+              className="min-h-11 font-[family-name:var(--font-chalk)] text-sm text-[var(--chalk-teal)] underline-offset-4 hover:underline"
+            >
+              about
+            </button>
           </div>
         </header>
+
+        <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Syllabus level filter">
+          {(['O', 'A', 'both'] as ContentLevelFilter[]).map((opt) => (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => chooseFilter(opt)}
+              className={`min-h-11 min-w-11 rounded-lg px-4 font-[family-name:var(--font-chalk)] text-base ${
+                filter === opt
+                  ? 'bg-[var(--chalk-teal)] text-[var(--board)]'
+                  : 'border border-[var(--chalk-dim)]/50 text-[var(--chalk-dim)]'
+              }`}
+            >
+              {opt === 'both' ? 'Both' : opt}
+            </button>
+          ))}
+          <span className="self-center font-[family-name:var(--font-ui)] text-xs text-[var(--chalk-dim)]">
+            filters puzzles &amp; lab stations
+          </span>
+        </div>
+
+        {weak.length > 0 && (
+          <div className="mt-6 font-[family-name:var(--font-ui)] text-sm text-[var(--chalk-dim)]">
+            <p className="font-[family-name:var(--font-chalk)] text-[var(--chalk-pink)]">weak topics</p>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {weak.map(({ topic, accuracy, stats }) => (
+                <li
+                  key={topic}
+                  className="rounded border border-[var(--chalk-pink)]/40 px-3 py-1 text-[var(--chalk-white)]"
+                >
+                  {TOPIC_LABELS[topic]} ({stats.correct}/{stats.attempts},{' '}
+                  {Math.round(accuracy * 100)}%)
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="mt-12 grid gap-5 md:grid-cols-2">
           <motion.button
             type="button"
             whileHover={{ y: -3 }}
             whileTap={{ scale: 0.99 }}
-            onClick={() => setTrack('organic')}
-            className="chalk-dashed p-7 text-left"
+            onClick={() => {
+              setTrack('organic')
+              syncHashFromUi({ name: 'organic' })
+            }}
+            className="chalk-dashed min-h-11 p-7 text-left"
           >
             <span className="font-[family-name:var(--font-chalk)] text-sm text-[var(--chalk-coral)]">
               organic chemistry
@@ -58,8 +135,11 @@ export function HomeHub() {
             type="button"
             whileHover={{ y: -3 }}
             whileTap={{ scale: 0.99 }}
-            onClick={() => setTrack('lab')}
-            className="chalk-panel p-7 text-left"
+            onClick={() => {
+              setTrack('lab')
+              syncHashFromUi({ name: 'lab' })
+            }}
+            className="chalk-panel min-h-11 p-7 text-left"
           >
             <span className="font-[family-name:var(--font-chalk)] text-sm text-[var(--chalk-teal)]">
               practical lab

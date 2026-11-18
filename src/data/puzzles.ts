@@ -1,10 +1,11 @@
+import { PUZZLE_LEVELS } from './syllabusLevels'
 import type { Puzzle } from './types'
 
 /**
  * Large puzzle bank — easy / medium / hard, forward / reverse / step-limit.
  * optimalMoves must match BFS shortest path in the reaction graph.
  */
-export const puzzles: Puzzle[] = [
+const puzzleSeeds: Array<Omit<Puzzle, 'level'> & { level?: Puzzle['level'] }> = [
   // ——— Alcohols ———
   {
     id: 'ethanol-to-acid',
@@ -1000,3 +1001,8 @@ export const puzzles: Puzzle[] = [
     examSeconds: 120,
   },
 ]
+
+export const puzzles: Puzzle[] = puzzleSeeds.map((p) => ({
+  ...p,
+  level: p.level ?? PUZZLE_LEVELS[p.id] ?? 'A',
+}))

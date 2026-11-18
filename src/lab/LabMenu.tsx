@@ -3,6 +3,7 @@ import { useProgress } from '../progress'
 import { useTutor } from '../tutor'
 import { ChalkboardShell, StickyNote, XpPill } from './chalk'
 import { LabSettings } from './LabSettings'
+import { syncHashFromUi } from '../routing/useHashRoutes'
 import {
   LEVEL_META,
   modulesForLevel,
@@ -43,7 +44,14 @@ export function LabMenu() {
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="mb-3 flex flex-wrap gap-4 font-[family-name:var(--font-chalk)] text-[15px]">
-              <button type="button" onClick={goHome} className="text-[var(--chalk-dim)]">
+              <button
+                type="button"
+                onClick={() => {
+                  goHome()
+                  syncHashFromUi({ name: 'home' })
+                }}
+                className="min-h-11 text-[var(--chalk-dim)]"
+              >
                 ← back
               </button>
               <button

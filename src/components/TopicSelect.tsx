@@ -1,7 +1,8 @@
 import type { GameMode, TopicId } from '../data/types'
 import { topicTips } from '../data/topicTips'
 import { getAccuracySummary } from '../lib/accuracy'
-import { getTopicMastery, useGameStore } from '../state/gameStore'
+import { getTopicStats } from '../lib/topicStats'
+import { useGameStore } from '../state/gameStore'
 
 const topics: Array<{
   id: TopicId | 'spaced'
@@ -142,8 +143,12 @@ export function TopicSelect() {
 
       <div className="flex flex-col gap-2.5">
         {topics.map((t) => {
-          const mastery = t.id === 'spaced' ? null : getTopicMastery(t.id)
+          const stats = t.id === 'spaced' ? null : getTopicStats(t.id)
           const tip = t.id !== 'spaced' ? topicTips[t.id] : null
+          const pct =
+            stats && stats.attempts > 0
+              ? Math.round((stats.correct / stats.attempts) * 100)
+              : null
           return (
             <button
               key={t.id}
@@ -152,7 +157,7 @@ export function TopicSelect() {
                 if (t.id === 'spaced') setMode('spaced')
                 selectTopic(t.id)
               }}
-              className="group flex items-center justify-between gap-4 rounded-2xl border border-[var(--glass-edge)] bg-[var(--glass)] px-5 py-3.5 text-left transition hover:border-[var(--accent)] hover:bg-white"
+              className="group flex min-h-11 items-center justify-between gap-4 rounded-2xl border border-[var(--glass-edge)] bg-[var(--glass)] px-5 py-3.5 text-left transition hover:border-[var(--accent)] hover:bg-white"
             >
               <div className="min-w-0">
                 <h2 className="text-base font-semibold text-[var(--ink)] group-hover:text-[var(--accent)]">
@@ -164,16 +169,12 @@ export function TopicSelect() {
                     Watch for: {tip.traps[0]}
                   </p>
                 )}
-                {mastery !== null && (
-                  <>
-                    <div className="mt-2.5 h-1.5 w-36 overflow-hidden rounded-full bg-[var(--bench-deep)]">
-                      <div
-                        className="h-full rounded-full bg-[var(--accent)] transition-all"
-                        style={{ width: `${mastery}%` }}
-                      />
-                    </div>
-                    <p className="mt-1 text-[11px] text-[var(--ink-muted)]">Mastery {mastery}%</p>
-                  </>
+                {stats && (
+                  <p className="mt-2 text-[11px] text-[var(--ink-muted)]">
+                    {stats.attempts === 0
+                      ? 'Not started'
+                      : `${stats.correct}/${stats.attempts} correct (${pct}%) · ${stats.hintsUsed} hint${stats.hintsUsed === 1 ? '' : 's'}`}
+                  </p>
                 )}
               </div>
               <span className="text-[var(--accent)]" aria-hidden>

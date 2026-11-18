@@ -1,7 +1,9 @@
 import { COMPOUND_CARBONS } from './compoundCarbons'
+import { COMPOUND_LEVELS, REACTION_LEVELS } from './syllabusLevels'
+import { lookupWhyNot } from './whyNot'
 import type { Compound, Reaction } from './types'
 
-const compoundSeeds: Record<string, Omit<Compound, 'carbons'>> = {
+const compoundSeeds: Record<string, Omit<Compound, 'carbons' | 'level'>> = {
   ethane: {
     id: 'ethane',
     name: 'ethane',
@@ -317,7 +319,7 @@ export const compounds: Record<string, Compound> = Object.fromEntries(
     if (carbons === undefined) {
       throw new Error(`Missing COMPOUND_CARBONS['${id}']`)
     }
-    return [id, { ...c, carbons }]
+    return [id, { ...c, carbons, level: COMPOUND_LEVELS[id] ?? 'A' }]
   }),
 )
 
@@ -377,7 +379,7 @@ export const reagents = [
 
 export type ReagentId = (typeof reagents)[number]['id']
 
-export const reactions: Reaction[] = [
+const reactionSeeds: Array<Omit<Reaction, 'level'> & { level?: Reaction['level'] }> = [
   // Alkanes
   {
     id: 'ethane-bromoethane',
@@ -745,6 +747,7 @@ export const reactions: Reaction[] = [
     mechanismNote: 'Equilibrium esterification; acid catalyst + heat; remove water/ester to drive forward.',
     reagentCategory: 'esterification',
     topics: ['carboxylicAcids', 'alcohols'],
+    carbonDelta: 2,
   },
   {
     id: 'acyl-ester',
@@ -757,6 +760,7 @@ export const reactions: Reaction[] = [
     mechanismNote: 'Acyl chlorides react vigorously with alcohols → ester + HCl (no catalyst needed).',
     reagentCategory: 'nucleophile (alcohol)',
     topics: ['carboxylicAcids'],
+    carbonDelta: 2,
   },
   {
     id: 'acyl-amide',
@@ -829,6 +833,7 @@ export const reactions: Reaction[] = [
     mechanismNote: 'Acid hydrolysis of ester → carboxylic acid + alcohol (reversible).',
     reagentCategory: 'acid hydrolysis',
     topics: ['carboxylicAcids'],
+    carbonDelta: -2,
   },
   // Arenes
   {
@@ -868,6 +873,7 @@ export const reactions: Reaction[] = [
       'Under H₂SO₄ catalysis the −COOH is esterified and the −NH₂ is protonated → ethyl aminoethanoate as the ammonium (HSO₄⁻) salt. Free amine ester needs a later neutralisation step (not modelled here).',
     reagentCategory: 'esterification',
     topics: ['aminoAcids'],
+    carbonDelta: 2,
   },
   {
     id: 'glycine-to-cation',
@@ -931,6 +937,7 @@ export const reactions: Reaction[] = [
       'Two aminoethanoic acid units join: −COOH of one + −NH₂ of the other → peptide (amide) bond + H₂O.',
     reagentCategory: 'condensation (peptide)',
     topics: ['aminoAcids'],
+    carbonDelta: 2,
   },
   // Extra H2 routes
   {
@@ -1004,6 +1011,7 @@ export const reactions: Reaction[] = [
     mechanismNote: 'Fischer esterification with methanol → methyl ethanoate.',
     reagentCategory: 'esterification',
     topics: ['carboxylicAcids'],
+    carbonDelta: 1,
   },
   {
     id: 'methyl-ester-acid',
@@ -1016,6 +1024,7 @@ export const reactions: Reaction[] = [
     mechanismNote: 'Acid hydrolysis of ester → carboxylic acid + methanol.',
     reagentCategory: 'acid hydrolysis',
     topics: ['carboxylicAcids'],
+    carbonDelta: -1,
   },
   {
     id: 'propanoic-acyl',
@@ -1040,12 +1049,23 @@ export const reactions: Reaction[] = [
     mechanismNote: 'Acyl chloride + propan-1-ol → propyl ethanoate + HCl.',
     reagentCategory: 'nucleophile (alcohol)',
     topics: ['carboxylicAcids'],
+    carbonDelta: 3,
   },
 ]
+
+export const reactions: Reaction[] = reactionSeeds.map((r) => ({
+  ...r,
+  level: r.level ?? REACTION_LEVELS[r.id] ?? 'A',
+}))
 
 export function getWrongAnswerFeedback(compoundId: string, reagentLabel: string): string {
   const compound = compounds[compoundId]
   if (!compound) return 'That reagent does not advance this synthesis route.'
+
+  const why = lookupWhyNot(compound.functionalGroup, reagentLabel)
+  if (why && !why.startsWith('TODO:')) {
+    return why
+  }
 
   const isOxidant =
     reagentLabel.includes('Cr₂O₇') ||

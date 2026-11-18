@@ -46,7 +46,11 @@ export type Difficulty = 'easy' | 'medium' | 'hard'
 /** forward = classic start→target; reverse = decompose complex→simple; stepLimit = finish within maxMoves */
 export type PuzzleKind = 'forward' | 'reverse' | 'stepLimit'
 
-export type ExamLevelTag = 'n' | 'o' | 'a'
+/** Content syllabus tag — O-level / A-level H2 / shared */
+export type SyllabusLevel = 'O' | 'A' | 'both'
+
+/** Home / content filter (Both = show everything) */
+export type ContentLevelFilter = 'O' | 'A' | 'both'
 
 export interface Compound {
   id: string
@@ -55,6 +59,7 @@ export interface Compound {
   /** Explicit carbon count for validation (CN⁻ +1 C, etc.) */
   carbons: number
   functionalGroup: FunctionalGroup
+  level: SyllabusLevel
   alcoholClass?: AlcoholClass
   reactiveSite?: string
 }
@@ -70,6 +75,7 @@ export interface Reaction {
   mechanismNote: string
   reagentCategory: string
   topics: TopicId[]
+  level: SyllabusLevel
   /**
    * Documented change in carbon count (product − reactant).
    * If omitted, validators infer: KCN/CN → +1, otherwise 0.
@@ -87,8 +93,7 @@ export interface Puzzle {
   description: string
   difficulty: Difficulty
   kind: PuzzleKind
-  /** N / O / A syllabus level tags (required for CI validation) */
-  levels?: ExamLevelTag[]
+  level: SyllabusLevel
   /** Seconds for exam mode; ignored in practice */
   examSeconds?: number
   /** Hard cap on moves (stepLimit puzzles). Fail if exceeded. */
@@ -102,4 +107,16 @@ export interface FeedbackResult {
   message: string
   reaction?: Reaction
   nextCompoundId?: string
+  /** True when the step reaches the target via a longer-than-shortest route */
+  suboptimal?: boolean
+}
+
+/** Whether content with `itemLevel` should show for the chosen home filter */
+export function matchesLevelFilter(
+  itemLevel: SyllabusLevel,
+  filter: ContentLevelFilter,
+): boolean {
+  if (filter === 'both') return true
+  if (filter === 'O') return itemLevel === 'O' || itemLevel === 'both'
+  return itemLevel === 'A' || itemLevel === 'both'
 }

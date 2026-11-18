@@ -3,6 +3,13 @@ import { compounds, getCompound, puzzles, reactions } from '../data/reactions'
 import type { AnimationType, GameMode, Puzzle, Reaction } from '../data/types'
 import { getWeakReactionIds, recordAttempt } from '../lib/accuracy'
 import { getHintCategory, validateReagentStep } from '../lib/pathValidation'
+import {
+  getTopicStats,
+  recordTopicAttempt,
+  recordTopicHint,
+  recordTopicSeen,
+} from '../lib/topicStats'
+import { syncHashFromUi } from '../routing/useHashRoutes'
 
 export type Screen = 'topics' | 'puzzleSelect' | 'play' | 'summary'
 export type ShelfMode = 'relevant' | 'all'
@@ -30,6 +37,7 @@ interface PendingSuccess {
   newScore: number
   reached: boolean
   stepLimitFailed: boolean
+  suboptimal: boolean
   message: string
 }
 
@@ -108,27 +116,14 @@ function clearAnimationFields() {
   }
 }
 
-const TOPIC_MASTERY_KEY = 'synthesis-route-mastery'
 const SETTINGS_KEY = 'synthesis-route-settings'
 const PROGRESS_KEY = 'synthesis-route-progress'
 
-function loadMastery(): Record<string, number> {
-  try {
-    const raw = localStorage.getItem(TOPIC_MASTERY_KEY)
-    return raw ? (JSON.parse(raw) as Record<string, number>) : {}
-  } catch {
-    return {}
-  }
-}
-
-function saveMastery(topic: string, delta: number) {
-  const m = loadMastery()
-  m[topic] = Math.max(0, Math.min(100, (m[topic] ?? 40) + delta))
-  localStorage.setItem(TOPIC_MASTERY_KEY, JSON.stringify(m))
-}
-
+/** @deprecated use getTopicStats — kept name for call sites during migration */
 export function getTopicMastery(topic: string): number {
-  return loadMastery()[topic] ?? 40
+  const s = getTopicStats(topic as import('../data/types').TopicId)
+  if (s.attempts === 0) return -1
+  return Math.round((s.correct / s.attempts) * 100)
 }
 
 function loadSettings(): SettingsPersist {
@@ -246,6 +241,8 @@ export const useGameStore = create<GameState>((set, get) => ({
     const { mode } = get()
     const examEndsAt =
       mode === 'exam' ? Date.now() + (puzzle.examSeconds ?? 90) * 1000 : null
+    recordTopicSeen(puzzle.topic)
+    syncHashFromUi({ name: 'organicPuzzle', puzzleId: puzzle.id })
     set({
       puzzle,
       currentId: puzzle.startId,
@@ -307,7 +304,7 @@ export const useGameStore = create<GameState>((set, get) => ({
         shaking: true,
         streak: newStreak,
       })
-      saveMastery(puzzle.topic, -2)
+      recordTopicAttempt(puzzle.topic, false)
       window.setTimeout(() => set({ shaking: false }), 500)
       return
     }
@@ -355,6 +352,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       newScore: Math.max(0, newScore),
       reached,
       stepLimitFailed,
+      suboptimal: Boolean(result.suboptimal),
       message: stepLimitFailed
         ? `Step limit reached (${max}). You are not at the target yet — study the model answer.`
         : reached
@@ -396,7 +394,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     })
 
     if (pendingSuccess.reached) {
-      saveMastery(puzzle.topic, 8)
+      recordTopicAttempt(puzzle.topic, true)
       set({
         currentId: pendingSuccess.nextId,
         moves: pendingSuccess.newMoves,
@@ -418,7 +416,7 @@ export const useGameStore = create<GameState>((set, get) => ({
     }
 
     if (pendingSuccess.stepLimitFailed) {
-      saveMastery(puzzle.topic, -3)
+      recordTopicAttempt(puzzle.topic, false)
       set({
         currentId: pendingSuccess.nextId,
         moves: pendingSuccess.newMoves,
@@ -437,7 +435,6 @@ export const useGameStore = create<GameState>((set, get) => ({
       return
     }
 
-    saveMastery(puzzle.topic, 3)
     set({
       currentId: pendingSuccess.nextId,
       moves: pendingSuccess.newMoves,
@@ -445,7 +442,10 @@ export const useGameStore = create<GameState>((set, get) => ({
       bestStreak: nextBest,
       score: pendingSuccess.newScore,
       route: pendingSuccess.newRoute,
-      feedback: { kind: 'success', message: pendingSuccess.message },
+      feedback: {
+        kind: pendingSuccess.suboptimal ? 'info' : 'success',
+        message: pendingSuccess.message,
+      },
       lastReactionType: pendingSuccess.reaction.reactionType,
       lastMechanismNote: pendingSuccess.reaction.mechanismNote,
       ...clearAnimationFields(),
@@ -472,6 +472,7 @@ export const useGameStore = create<GameState>((set, get) => ({
       return
     }
     const cost = mode === 'practice' ? 0 : 5
+    recordTopicHint(puzzle.topic)
     set({
       hintsUsed: hintsUsed + 1,
       score: Math.max(0, score - cost),
